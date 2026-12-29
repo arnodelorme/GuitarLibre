@@ -42,6 +42,11 @@ jobs:
           path: |
             playwright-report
             test-results
+      # The tests run without the key, so that no report or picture can hold it. The site is built again with it.
+      - run: npm run build
+        if: github.ref == 'refs/heads/main'
+        env:
+          VITE_YOUTUBE_KEY: ${{ secrets.YOUTUBE_KEY }}
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'
         with:
