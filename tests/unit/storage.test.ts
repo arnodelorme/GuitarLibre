@@ -109,6 +109,13 @@ describe('backup', () => {
   it.each(['', 'hello', '[]', 'null', '{"app":"GuitarLibre"}'])('refuses the text %j', async (text) => {
     await expect(readBackup(text)).rejects.toThrow(BackupError);
   });
+  it('keeps that the search steps were seen, and shows them again after an older backup', async () => {
+    const text = await writeBackup({ entries: [], settings: { ...settings, searchStepsSeen: true } }, new Date(0)).text();
+    expect((await readBackup(text)).settings.searchStepsSeen).toBe(true);
+    const older = JSON.parse(text);
+    delete older.settings.searchStepsSeen;
+    expect((await readBackup(JSON.stringify(older))).settings).toEqual(settings);
+  });
   it('drops unknown fields and wrong settings', async () => {
     const data = JSON.parse((await make()).text);
     data.songs[0].song.extra = 'x';

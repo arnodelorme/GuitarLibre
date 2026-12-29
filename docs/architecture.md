@@ -9,7 +9,7 @@ GuitarLibre is one Vite application with no server. The specification proposed s
 | `src/audio` | Microphone, sound of a tab, attacks, pitches, note names and delay. See [audio.md](audio.md) | nothing else |
 | `src/practice` | Compares what is heard with the tablature, waits for notes, counts the score | `audio`, `notation` |
 | `src/storage` | Library, settings, backup, and the check of restored data | limits of `notation`, checks of `sync`, the score type of `practice` |
-| `src/providers` | The search of videos on YouTube | checks of `sync` |
+| `src/providers` | The tablature sites a visitor can search (name, home page, search address), and the search of videos on YouTube | checks of `sync` |
 | `src/demo` | Original tunes, as alphaTex text | nothing else |
 | `src/ui` | React pages and controls | all of the above |
 
@@ -21,6 +21,12 @@ GuitarLibre is one Vite application with no server. The specification proposed s
 4. alphaTab opens it in the page. A song is read in the worker at each opening, since a restored file was never opened here.
 
 Text from a file is shown by React as text, never as HTML. The built page also has a content security policy that allows no script from elsewhere but YouTube's.
+
+## Searching a tablature site
+
+GuitarLibre builds an address and opens it in a new tab, and that is all. It never fetches or reads anything from the other site, so the content security policy has no line for it. The visitor downloads the file there and drops it on the library page, where it goes through the same import as any other file. To add a site, add a line to `src/providers/tabSites.ts`: it gets its own button.
+
+GProTab searches songs or artists, never both, which is why the page asks which one.
 
 ## Who keeps the time
 
@@ -65,7 +71,7 @@ The site lives under `/GuitarLibre/`. Pages are in the hash (`#/song/…`), so a
 
 ## Tests
 
-- `tests/unit` (Vitest): reading files, time arithmetic, storage, backup, and the detection and judging of notes made by `tests/signals` (synthetic strings).
+- `tests/unit` (Vitest): reading files, time arithmetic, storage, backup, search addresses, and the detection and judging of notes made by `tests/signals` (synthetic strings).
 - `tests/e2e` (Playwright, Chromium): the production build under `/GuitarLibre/`. The tests measure the sound that leaves the page, the ticks played per second and the place of the cursor. They run offline: YouTube is replaced at the network edge by `fakeYouTube.ts`, which imitates its coarse clock and its late seeks.
 - `line-up.spec.ts` gives the fake videos a synthetic sound, which the page hears back as the sound of its tab. `find-video.spec.ts` replaces the search service.
 - `listen.spec.ts` uses the fake microphone of Chromium with a synthetic guitar, one browser that refuses the microphone, and one page that hears its own sound (`loopback.ts`).

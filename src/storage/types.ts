@@ -43,6 +43,8 @@ export interface Settings {
   volume: number;
   metronome: boolean;
   countIn: boolean;
+  /** The steps of the search on a tablature site were shown once. */
+  searchStepsSeen: boolean;
   /** Input chosen for the guitar. Empty for the usual one of the browser. */
   micDevice: string;
   /** Milliseconds between the music and the guitar in the input. Null until it is measured or typed. */
@@ -60,6 +62,7 @@ export const DEFAULT_SETTINGS: Settings = {
   volume: 0.8,
   metronome: false,
   countIn: false,
+  searchStepsSeen: false,
   micDevice: '',
   micDelay: null,
   timing: 100,

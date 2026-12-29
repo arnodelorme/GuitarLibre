@@ -5,6 +5,7 @@ import { findSongs, type SortKey } from '../storage/songs';
 import type { Song } from '../storage/types';
 import { useApp } from './context';
 import { Dialog } from './Dialog';
+import { FindSong, type FindSongProps } from './FindSong';
 import { songAddress } from './hooks';
 import { Icon } from './icons';
 import { addDemo } from './importFiles';
@@ -16,7 +17,7 @@ function count(n: number): string {
   return `${n} song${n === 1 ? '' : 's'}`;
 }
 
-export function LibraryPage() {
+export function LibraryPage({ importing, onFiles }: FindSongProps) {
   const { store, settings, changeSettings, notify } = useApp();
   const [songs, setSongs] = useState<Song[] | null>(null);
   const [search, setSearch] = useState('');
@@ -94,10 +95,11 @@ export function LibraryPage() {
       <section className="intro">
         <h1>Practice guitar at your own pace</h1>
         <p>
-          Open a Guitar Pro file, slow it down, loop the hard bars and play along with a video. Drop a file anywhere on this page to start, or try one of the
-          tunes below.
+          Open a Guitar Pro file, slow it down, loop the hard bars and play along with a video. No file yet? Find one here, or try one of the tunes below.
         </p>
       </section>
+
+      <FindSong importing={importing} onFiles={onFiles} />
 
       <section aria-labelledby="demos">
         <h2 id="demos">Tunes to try</h2>
