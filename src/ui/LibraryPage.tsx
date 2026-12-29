@@ -197,7 +197,7 @@ export function LibraryPage({ importing, onFiles }: FindSongProps) {
 
       <footer>
         <p>
-          Nothing you import leaves this device. There is no account and no tracking. YouTube is contacted only when you play a song with a video. The software is
+          Nothing you import leaves this device. There is no account and no tracking. YouTube is contacted only when you search for a video or play a song with one. The software is
           free and open source, but the music you import keeps its own copyright.
         </p>
         <p>

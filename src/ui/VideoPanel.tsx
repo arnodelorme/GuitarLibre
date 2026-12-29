@@ -138,7 +138,7 @@ export function VideoPanel({ song, save, session, matcher }: Props) {
             {problem}
           </p>
         )}
-        <p className="hint">Paste the address of the video. YouTube is contacted only when you choose a video, and its own privacy rules then apply.</p>
+        <p className="hint">Paste the address of the video. YouTube is contacted only when you search or choose a video, and its own privacy rules then apply.</p>
       </form>
     </>
   );
