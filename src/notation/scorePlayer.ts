@@ -1,5 +1,6 @@
 import * as alphaTab from '@coderline/alphatab';
-import { barAtTick, barsOfRange, rangeOfBars, type BarSpan } from './bars';
+import { barAtTick, barsOfRange, rangeOfBars, type BarSpan, type TickRange } from './bars';
+import { expectedNotes, type ExpectedNote } from './expected';
 import { Watched } from '../watched';
 import { MAX_UNPACKED_BYTES } from './limits';
 
@@ -14,6 +15,8 @@ export interface TrackInfo {
   solo: boolean;
   /** Factor on the volume written in the file, 1 leaves it unchanged. */
   volume: number;
+  /** Open strings from the lowest, as MIDI numbers with the capo. Empty for other instruments. */
+  strings: number[];
 }
 
 export interface PlayerState {
@@ -86,7 +89,13 @@ export interface PlayerOptions {
 export class ScorePlayer {
   readonly state: Watched<PlayerState>;
   readonly position = new Watched<Position>({ bar: 0, tick: 0, endTick: 0, time: 0, endTime: 0 });
+  /** What is to be played on the track shown. */
+  readonly notes = new Watched<ExpectedNote[]>([]);
   private readonly api: alphaTab.AlphaTabApi;
+  private readonly layer = document.createElement('div');
+  /** Kinds of marks by the name of the note. */
+  private readonly marks = new Map<number, string>();
+  private written = new Map<number, alphaTab.model.Note>();
   private spans: BarSpan[] = [];
   private startTick = 0;
   private scrolled = false;
@@ -114,6 +123,7 @@ export class ScorePlayer {
     this.look = [options.shade, options.staves, options.zoom].join();
     const settings = new alphaTab.Settings();
     settings.core.fontDirectory = `${options.base}font/`;
+    settings.core.includeNoteBounds = true;
     settings.core.logLevel = alphaTab.LogLevel.Warning;
     settings.importer.maxDecodingBufferSize = MAX_UNPACKED_BYTES;
     settings.display.staveProfile = STAVES[options.staves];
@@ -127,6 +137,9 @@ export class ScorePlayer {
 
     const api = new alphaTab.AlphaTabApi(options.surface, settings);
     this.api = api;
+    this.layer.className = 'marks';
+    this.layer.setAttribute('aria-hidden', 'true');
+    options.surface.prepend(this.layer);
     // Timing stored in the file belongs to an audio track that is not used here.
     api.useSyncPoints = false;
     api.masterVolume = options.volume;
@@ -138,6 +151,7 @@ export class ScorePlayer {
     api.playerReady.on(() => this.change({ ready: true }));
     api.postRenderFinished.on(() => {
       this.change({ drawn: true });
+      this.drawMarks();
       if (!this.scrolled && this.startTick > 0) api.scrollToCursor();
       this.scrolled = true;
     });
@@ -177,6 +191,7 @@ export class ScorePlayer {
         mute: false,
         solo: false,
         volume: 1,
+        strings: openStrings(track),
       })),
     });
   }
@@ -187,6 +202,7 @@ export class ScorePlayer {
       start: bar.start,
       end: bar.end,
     }));
+    this.listNotes();
     if (this.startTick > 0) this.api.tickPosition = this.startTick;
     if (this.state.get().loop.on) this.applyLoop();
   }
@@ -201,6 +217,55 @@ export class ScorePlayer {
     this.setLoop(true, first, last);
   }
 
+  private listNotes() {
+    const track = this.api.score?.tracks[this.state.get().shownTrack];
+    const lookup = this.api.tickCache;
+    if (!track || !lookup) return;
+    this.written = new Map(
+      track.staves.flatMap((staff) =>
+        staff.bars.flatMap((bar) => bar.voices.flatMap((voice) => voice.beats.flatMap((beat) => beat.notes.map((note) => [note.id, note] as const)))),
+      ),
+    );
+    this.clearMarks();
+    this.notes.set(expectedNotes(track, lookup));
+  }
+
+  /** Colors notes. The kind becomes a class of the mark, see styles.css. */
+  mark(ids: readonly number[], kind: string) {
+    for (const id of ids) {
+      this.marks.set(id, kind);
+      this.drawMark(id, kind);
+    }
+  }
+
+  /** Takes the color off these notes, or off all. */
+  clearMarks(ids?: Iterable<number>) {
+    if (ids) for (const id of ids) this.marks.delete(id);
+    else this.marks.clear();
+    this.drawMarks();
+  }
+
+  private drawMarks() {
+    this.layer.textContent = '';
+    for (const [id, kind] of this.marks) this.drawMark(id, kind);
+  }
+
+  private drawMark(id: number, kind: string) {
+    this.layer.querySelectorAll(`[data-note="${id}"]`).forEach((old) => old.remove());
+    const note = this.written.get(id);
+    const beats = note && this.api.boundsLookup?.findBeats(note.beat);
+    // One place on the staff and one on the tablature.
+    for (const place of beats?.flatMap((beat) => beat.notes ?? []) ?? []) {
+      if (place.note.id !== id) continue;
+      const { x, y, w, h } = place.noteHeadBounds;
+      const mark = document.createElement('div');
+      mark.className = `mark ${kind}`;
+      mark.dataset.note = String(id);
+      Object.assign(mark.style, { left: `${x - 3}px`, top: `${y - 2}px`, width: `${w + 6}px`, height: `${h + 4}px` });
+      this.layer.append(mark);
+    }
+  }
+
   load(bytes: Uint8Array, track: number, startTick: number) {
     this.startTick = startTick;
     this.change({ shownTrack: track });
@@ -211,6 +276,7 @@ export class ScorePlayer {
     const track = this.api.score?.tracks[index];
     if (!track) return;
     this.change({ shownTrack: index });
+    this.listNotes();
     this.api.renderTracks([track]);
   }
 
@@ -262,6 +328,22 @@ export class ScorePlayer {
     const target = Math.min(this.state.get().bars - 1, Math.max(0, bar + bars));
     const tick = this.startOf(target);
     if (tick !== null) this.seekTick(tick);
+  }
+
+  /** Time in seconds of the score at a position in ticks. */
+  timeAt(tick: number): number {
+    return (this.api.tickCache?.tickToTime(tick, false) ?? 0) / 1000;
+  }
+
+  /** The bar, from 0, at a position in ticks. */
+  barAt(tick: number): number {
+    return barAtTick(this.spans, tick);
+  }
+
+  /** The looped part in ticks, or null when the loop is off. */
+  get looped(): TickRange | null {
+    const { on, first, last } = this.state.get().loop;
+    return on ? rangeOfBars(this.spans, first, last) : null;
   }
 
   private startOf(bar: number): number | null {
@@ -391,6 +473,12 @@ function describe(track: alphaTab.model.Track): string {
   if (!staff?.isStringed) return 'Notation';
   const strings = [...staff.tuning].reverse().map((note) => alphaTab.model.Tuning.getTextForTuning(note, false));
   return `${strings.join(' ')}${staff.capo > 0 ? `, capo ${staff.capo}` : ''}`;
+}
+
+function openStrings(track: alphaTab.model.Track): number[] {
+  const staff = track.staves[0];
+  if (track.isPercussion || !staff?.isStringed) return [];
+  return staff.tuning.map((note) => note + staff.capo).sort((a, b) => a - b);
 }
 
 function paint(settings: alphaTab.Settings, shade: Shade) {
