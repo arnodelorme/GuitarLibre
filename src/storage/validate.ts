@@ -68,5 +68,6 @@ export function toSettings(value: unknown): Settings {
     volume: pick('volume', within(0, 1)),
     metronome: pick('metronome', isFlag),
     countIn: pick('countIn', isFlag),
+    searchStepsSeen: pick('searchStepsSeen', isFlag),
   };
 }
