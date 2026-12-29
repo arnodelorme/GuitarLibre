@@ -6,11 +6,13 @@ GuitarLibre is one Vite application with no server. The specification proposed s
 |---|---|---|
 | `src/notation` | Reads files, draws and plays the tablature. The only place that uses alphaTab | nothing else |
 | `src/sync` | Time arithmetic, the YouTube player, and the link between a video and the tablature | `notation` |
-| `src/storage` | Library, settings, backup, and the check of restored data | limits of `notation`, checks of `sync` |
+| `src/audio` | Microphone, attacks, pitches and delay. See [audio.md](audio.md) | nothing else |
+| `src/practice` | Compares what is heard with the tablature, waits for notes, counts the score | `audio`, `notation` |
+| `src/storage` | Library, settings, backup, and the check of restored data | limits of `notation`, checks of `sync`, the score type of `practice` |
 | `src/demo` | Original tunes, as alphaTex text | nothing else |
 | `src/ui` | React pages and controls | all of the above |
 
-`src/audio` (microphone), `src/practice` (evaluation) and `src/providers` (online search) will come with their issues. They are not created empty.
+`src/providers` (online search) will come with its issue. It is not created empty.
 
 ## Reading a file
 
@@ -36,6 +38,10 @@ Both run at the same tempo in this version. Points that link single bars to the 
 
 When a video fails, for any reason, a message says why and the synthesizer takes over.
 
+## Listening
+
+`Listener` (`src/practice/listener.ts`) joins the microphone, the player and the judge. The analysis runs in a worker, fed by an AudioWorklet. The notes of the track come from `src/notation/expected.ts`, with repeats written out. The colors are small boxes laid over the drawn music, placed from the positions that alphaTab gives for each note, so the music is not drawn again for each color.
+
 ## Storage
 
 IndexedDB, database `guitarlibre`, version 1:
@@ -43,6 +49,8 @@ IndexedDB, database `guitarlibre`, version 1:
 - `songs`: one record per song, without its file (`src/storage/types.ts`);
 - `files`: the bytes of each file, so that the list stays quick;
 - `settings`: one record.
+
+Songs kept before there were scores get an empty list when they are read, so the version stays 1.
 
 Track, speed and position are saved every three seconds when they changed, and when the page is hidden or closed. When the browser refuses storage, the songs are kept in memory and a banner says so.
 
@@ -54,6 +62,7 @@ The site lives under `/GuitarLibre/`. Pages are in the hash (`#/song/…`), so a
 
 ## Tests
 
-- `tests/unit` (Vitest): reading files, time arithmetic, storage, backup.
+- `tests/unit` (Vitest): reading files, time arithmetic, storage, backup, and the detection and judging of notes made by `tests/signals` (synthetic strings).
 - `tests/e2e` (Playwright, Chromium): the production build under `/GuitarLibre/`. The tests measure the sound that leaves the page, the ticks played per second and the place of the cursor. They run offline: YouTube is replaced at the network edge by `fakeYouTube.ts`, which imitates its coarse clock and its late seeks.
+- `listen.spec.ts` uses the fake microphone of Chromium with a synthetic guitar, one browser that refuses the microphone, and one page that hears its own sound (`loopback.ts`).
 - `tests/fixtures/twelve-bar-errand.gp` is an original tune exported with alphaTab (`npm run fixtures`).
