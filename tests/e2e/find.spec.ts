@@ -66,6 +66,26 @@ test('a search opens the site in a new tab, with the steps the first time only',
   expect(asked.map(({ type, referer }) => [type, referer])).toEqual([['document', undefined], ['document', undefined]]);
 });
 
+test('a search made while the steps are closing shows them again', async ({ page, context }) => {
+  await stopSite(context);
+  await page.goto('./');
+  await field(page).fill('Eagles');
+  await field(page).press('Enter');
+  await expect(steps(page)).toBeVisible();
+  // In one script, the new search always comes before the late "close" event of the first steps.
+  await page.evaluate(async () => {
+    const dialog = document.querySelector('dialog')!;
+    const closed = new Promise((done) => dialog.addEventListener('close', done));
+    dialog.querySelector('button')!.click();
+    document.querySelector<HTMLFormElement>('form[role="search"]')!.requestSubmit();
+    await closed;
+  });
+  await expect(steps(page)).toBeVisible();
+  const [site] = await Promise.all([context.waitForEvent('page'), steps(page).getByRole('button', { name: 'Open GProTab' }).click()]);
+  await expect(site).toHaveURL('https://gprotab.net/en/search?type=song&q=Eagles');
+  await expect(steps(page)).toHaveCount(0);
+});
+
 test('empty words do nothing, and the steps can be read at any time', async ({ page, context }) => {
   const asked = await stopSite(context);
   await page.goto('./');

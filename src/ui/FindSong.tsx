@@ -16,8 +16,11 @@ export function FindSong({ importing, onFiles }: FindSongProps) {
   const [words, setWords] = useState('');
   const [by, setBy] = useState<SearchBy>('song');
   /** The steps on screen. The address is null when they are only read again. */
-  const [steps, setSteps] = useState<{ site: TabSite; address: string | null } | null>(null);
+  const [steps, setSteps] = useState<{ site: TabSite; address: string | null; opening: number } | null>(null);
   const [waiting, setWaiting] = useState<TabSite | null>(null);
+
+  /** Each opening has its own number, so that new steps never reuse a dialog that is closing. */
+  const showSteps = (site: TabSite, address: string | null) => setSteps((now) => ({ site, address, opening: (now?.opening ?? 0) + 1 }));
 
   /** Called inside the click itself, or the browser blocks the new tab. */
   const open = (site: TabSite, address: string) => {
@@ -29,14 +32,14 @@ export function FindSong({ importing, onFiles }: FindSongProps) {
     const address = searchAddress(site, words, by);
     if (!address) return;
     if (settings.searchStepsSeen) open(site, address);
-    else setSteps({ site, address });
+    else showSteps(site, address);
   };
 
   return (
     <section className="find" aria-labelledby="find">
       <div className="section-head">
         <h2 id="find">Find a song</h2>
-        <button className="link" onClick={() => setSteps({ site: TAB_SITES[0], address: null })}>
+        <button className="link" onClick={() => showSteps(TAB_SITES[0], null)}>
           How does this work?
         </button>
       </div>
@@ -93,8 +96,10 @@ export function FindSong({ importing, onFiles }: FindSongProps) {
 
       {steps && (
         <Dialog
+          key={steps.opening}
           title="How to get a song"
-          onClose={() => setSteps(null)}
+          // The browser sends this event a little late. By then a new search may show other steps, which must stay.
+          onClose={() => setSteps((now) => (now === steps ? null : now))}
           action={
             steps.address === null
               ? undefined
