@@ -1,0 +1,11 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+screenshots/
+*.local
+.DS_Store
+
+# Copied from alphaTab by its Vite plugin
+public/font/
+public/soundfont/
