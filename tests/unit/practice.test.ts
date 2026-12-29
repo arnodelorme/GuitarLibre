@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CLICKS, findDelay } from '../../src/audio/delay';
 import { expectedNotes, type ExpectedNote } from '../../src/notation/expected';
 import { comparePitch, Judge, percentOf, type Heard, type Verdict } from '../../src/practice/judge';
-import { Timeline } from '../../src/practice/timeline';
+import { startOfPass, Timeline } from '../../src/practice/timeline';
 import { play, type Pluck } from '../signals/guitar';
 import { listen } from '../signals/measure';
 
@@ -132,6 +132,16 @@ describe('Timeline', () => {
     expect(two.stretch).toBeGreaterThan(one.stretch);
     // Just before the turn, the time counted back from the second stretch.
     expect(line.findIn(two.stretch, 1.95)).toBeCloseTo(-0.025, 2);
+  });
+});
+
+describe('startOfPass', () => {
+  it('counts the first note, although the first report comes after it', () => {
+    expect(startOfPass(0.064, null, 1)).toBeLessThanOrEqual(0);
+    expect(startOfPass(4.128, 4, 1)).toBe(4);
+    expect(startOfPass(4.35, 4, 1)).toBe(4);
+    // Started in the middle of the loop.
+    expect(startOfPass(6, 4, 1)).toBeCloseTo(5.87, 2);
   });
 });
 

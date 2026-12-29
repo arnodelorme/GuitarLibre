@@ -1,3 +1,15 @@
+/** The first report of a stretch comes up to two steps of the player late, in seconds. */
+const FIRST_REPORT = 0.13;
+
+/**
+ * Where a stretch really began, in seconds of the score, from its first report. After a turn of
+ * the loop it is the start of the loop, even when a busy page got the report late.
+ */
+export function startOfPass(firstReport: number, loopStart: number | null, speed: number): number {
+  if (loopStart !== null && firstReport >= loopStart && firstReport - loopStart < 0.5 * speed) return loopStart;
+  return firstReport - FIRST_REPORT * speed;
+}
+
 interface Point {
   /** Page time in seconds. */
   at: number;

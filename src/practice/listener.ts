@@ -7,7 +7,7 @@ import type { ExpectedNote } from '../notation/expected';
 import type { ScorePlayer } from '../notation/scorePlayer';
 import { Watched } from '../watched';
 import { comparePitch, Judge, type Rules, type Run, type Tally, type Verdict } from './judge';
-import { Timeline, type Place } from './timeline';
+import { startOfPass, Timeline, type Place } from './timeline';
 
 export interface ListenerState {
   status: 'off' | 'starting' | 'on';
@@ -258,7 +258,8 @@ export class Listener {
     this.finishPass();
     const loop = this.player.looped;
     // Nothing is asked for the time before the microphone was on.
-    const from = Math.max(start, this.timeline.findIn(stretch, this.since) ?? start) - 0.01;
+    const began = startOfPass(start, loop && this.player.timeAt(loop.startTick), this.rules.speed);
+    const from = Math.max(began, this.timeline.findIn(stretch, this.since) ?? began) - 0.01;
     const to = loop ? this.player.timeAt(loop.endTick) : Infinity;
     const notes = this.player.notes.get().filter((note) => note.time >= from && note.time < to - 0.001);
     this.player.clearMarks(notes.flatMap((note) => note.ids));

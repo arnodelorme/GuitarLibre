@@ -127,6 +127,21 @@ test('colors the notes of a good player, measures the delay and keeps the score'
   await page.screenshot({ path: 'screenshots/listen.png' });
   // Three bars at 76 beats per minute last 9.5 seconds. The score comes when the loop turns.
   await expect(page.getByTestId('scores').locator('li')).toHaveCount(1, { timeout: 25_000 });
+  // Every note of the three bars was looked at, the first one included.
+  const counted = await page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        const open = indexedDB.open('guitarlibre');
+        open.onsuccess = () => {
+          const all = open.result.transaction('songs').objectStore('songs').getAll();
+          all.onsuccess = () => {
+            const { right, offTime, wrong, missed, unsure } = all.result[0].scores[0];
+            resolve(right + offTime + wrong + missed + unsure);
+          };
+        };
+      }),
+  );
+  expect(counted).toBe(10);
   await page.locator('.play').click();
   const score = page.getByTestId('scores').locator('li').last();
   await expect(score).toContainText('Bars 1 to 3, speed 100%');
