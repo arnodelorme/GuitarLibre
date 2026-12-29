@@ -5,14 +5,13 @@ GuitarLibre is one Vite application with no server. The specification proposed s
 | Folder | Role | Knows about |
 |---|---|---|
 | `src/notation` | Reads files, draws and plays the tablature. The only place that uses alphaTab | nothing else |
-| `src/sync` | Time arithmetic, the YouTube player, and the link between a video and the tablature | `notation` |
-| `src/audio` | Microphone, attacks, pitches and delay. See [audio.md](audio.md) | nothing else |
+| `src/sync` | Time arithmetic, the YouTube player, the link between a video and the tablature, and the automatic line-up. See [video-search.md](video-search.md) | `audio`, `notation`, the timeline of `practice` |
+| `src/audio` | Microphone, sound of a tab, attacks, pitches, note names and delay. See [audio.md](audio.md) | nothing else |
 | `src/practice` | Compares what is heard with the tablature, waits for notes, counts the score | `audio`, `notation` |
 | `src/storage` | Library, settings, backup, and the check of restored data | limits of `notation`, checks of `sync`, the score type of `practice` |
+| `src/providers` | The search of videos on YouTube | checks of `sync` |
 | `src/demo` | Original tunes, as alphaTex text | nothing else |
 | `src/ui` | React pages and controls | all of the above |
-
-`src/providers` (online search) will come with its issue. It is not created empty.
 
 ## Reading a file
 
@@ -32,9 +31,11 @@ YouTube reports its position in steps and with a delay after a seek. `VideoClock
 
 The offset is the video time at which bar 1 starts:
 
-    score time = video time − offset
+    score time = (video time − offset) × tempo
 
-Both run at the same tempo in this version. Points that link single bars to the video belong to issue #3.
+The tempo is the number of seconds of the score that pass in one second of the video. It is 1 until the automatic line-up measures it. Points that link single bars to the video do not exist: a recording that speeds up and slows down drifts away from the tablature.
+
+`VideoMatcher` (`src/sync/matcher.ts`) finds both numbers by listening to the video. While it listens, the tablature stands still. How it works is in [video-search.md](video-search.md).
 
 When a video fails, for any reason, a message says why and the synthesizer takes over.
 
@@ -50,7 +51,9 @@ IndexedDB, database `guitarlibre`, version 1:
 - `files`: the bytes of each file, so that the list stays quick;
 - `settings`: one record.
 
-Songs kept before there were scores get an empty list when they are read, so the version stays 1.
+Songs kept before there were scores get an empty list when they are read, and videos kept before there was a tempo get 1, so the version stays 1.
+
+The results of the video searches (29 days at most) and the visitor's own YouTube key are in `localStorage` (`src/storage/searches.ts`), because they must never go into a backup.
 
 Track, speed and position are saved every three seconds when they changed, and when the page is hidden or closed. When the browser refuses storage, the songs are kept in memory and a banner says so.
 
@@ -64,5 +67,6 @@ The site lives under `/GuitarLibre/`. Pages are in the hash (`#/song/…`), so a
 
 - `tests/unit` (Vitest): reading files, time arithmetic, storage, backup, and the detection and judging of notes made by `tests/signals` (synthetic strings).
 - `tests/e2e` (Playwright, Chromium): the production build under `/GuitarLibre/`. The tests measure the sound that leaves the page, the ticks played per second and the place of the cursor. They run offline: YouTube is replaced at the network edge by `fakeYouTube.ts`, which imitates its coarse clock and its late seeks.
+- `line-up.spec.ts` gives the fake videos a synthetic sound, which the page hears back as the sound of its tab. `find-video.spec.ts` replaces the search service.
 - `listen.spec.ts` uses the fake microphone of Chromium with a synthetic guitar, one browser that refuses the microphone, and one page that hears its own sound (`loopback.ts`).
 - `tests/fixtures/twelve-bar-errand.gp` is an original tune exported with alphaTab (`npm run fixtures`).
