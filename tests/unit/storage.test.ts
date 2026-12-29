@@ -1,0 +1,112 @@
+import 'fake-indexeddb/auto';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { BackupError, readBackup, writeBackup } from '../../src/storage/backup';
+import { fileId, Library } from '../../src/storage/library';
+import { findSongs, newSong } from '../../src/storage/songs';
+import { DEFAULT_SETTINGS, type Song } from '../../src/storage/types';
+
+const summary = { title: 'Tune', artist: 'Someone', copyright: 'CC0', bars: 4, tracks: ['Guitar'] };
+
+async function entry(seed: number, part: Partial<Song> = {}) {
+  const bytes = Uint8Array.from({ length: 70_000 }, (_, i) => (i * seed) % 256);
+  return { song: { ...newSong(await fileId(bytes), `file${seed}.gp`, summary, '', 1000 + seed), ...part }, bytes };
+}
+
+let library: Library;
+let count = 0;
+beforeEach(async () => {
+  library = await Library.open(`test-${count++}`);
+});
+
+describe('Library', () => {
+  it('keeps songs and files after it is closed', async () => {
+    const one = await entry(1);
+    await library.add([one]);
+    library.close();
+    const again = await Library.open(`test-${count - 1}`);
+    expect(await again.song(one.song.id)).toEqual(one.song);
+    expect(await again.file(one.song.id)).toEqual(one.bytes);
+  });
+  it('changes only the given fields', async () => {
+    const one = await entry(1);
+    await library.add([one]);
+    await Promise.all([library.update(one.song.id, { speed: 0.5 }), library.update(one.song.id, { favorite: true })]);
+    expect(await library.song(one.song.id)).toEqual({ ...one.song, speed: 0.5, favorite: true });
+  });
+  it('does not bring back a deleted song', async () => {
+    const one = await entry(1);
+    await library.add([one]);
+    await library.remove(one.song.id);
+    expect(await library.update(one.song.id, { speed: 0.5 })).toBeUndefined();
+    expect(await library.songs()).toEqual([]);
+    expect(await library.file(one.song.id)).toBeUndefined();
+  });
+  it('keeps the settings', async () => {
+    expect(await library.settings()).toEqual(DEFAULT_SETTINGS);
+    await library.saveSettings({ ...DEFAULT_SETTINGS, theme: 'dark', zoom: 1.2 });
+    expect(await library.settings()).toEqual({ ...DEFAULT_SETTINGS, theme: 'dark', zoom: 1.2 });
+  });
+});
+
+describe('backup', () => {
+  const settings = { ...DEFAULT_SETTINGS, theme: 'dark' as const };
+  const make = async () => {
+    const entries = [
+      await entry(3, { title: 'Quote " and <b>', videos: [{ videoId: 'abcDEF_-123', offset: 1.25 }], activeVideo: 'abcDEF_-123', position: 960 }),
+      await entry(5, { favorite: true, openedAt: 2000 }),
+    ];
+    return { entries, text: await writeBackup({ entries, settings }, new Date(0)).text() };
+  };
+
+  it('comes back the same', async () => {
+    const { entries, text } = await make();
+    expect(await readBackup(text)).toEqual({ entries, settings });
+  });
+  it('accepts an empty library', async () => {
+    const text = await writeBackup({ entries: [], settings }, new Date(0)).text();
+    expect((await readBackup(text)).entries).toEqual([]);
+  });
+
+  const broken: [string, (data: { app: string; format: number; songs: { song: Record<string, unknown>; file: string }[] }) => void][] = [
+    ['another program', (data) => (data.app = 'Other')],
+    ['another format', (data) => (data.format = 2)],
+    ['a changed file', (data) => (data.songs[1].file = 'AAAA' + data.songs[1].file.slice(4) + 'AAAA')],
+    ['a file that is not base64', (data) => (data.songs[0].file = '***')],
+    ['a wrong speed', (data) => (data.songs[0].song.speed = 900)],
+    ['a missing field', (data) => delete data.songs[0].song.title],
+    ['a wrong video', (data) => (data.songs[0].song.videos = [{ videoId: '"><script>', offset: 0 }])],
+    ['a wrong id', (data) => (data.songs[0].song.id = '../x')],
+  ];
+  it.each(broken)('refuses %s', async (_, damage) => {
+    const data = JSON.parse((await make()).text);
+    damage(data);
+    await expect(readBackup(JSON.stringify(data))).rejects.toThrow(BackupError);
+  });
+  it.each(['', 'hello', '[]', 'null', '{"app":"GuitarLibre"}'])('refuses the text %j', async (text) => {
+    await expect(readBackup(text)).rejects.toThrow(BackupError);
+  });
+  it('drops unknown fields and wrong settings', async () => {
+    const data = JSON.parse((await make()).text);
+    data.songs[0].song.extra = 'x';
+    data.settings = { theme: 'neon', zoom: 1.5, volume: 'loud' };
+    const read = await readBackup(JSON.stringify(data));
+    expect(read.entries[0].song).not.toHaveProperty('extra');
+    expect(read.settings).toEqual({ ...DEFAULT_SETTINGS, zoom: 1.5 });
+  });
+});
+
+describe('findSongs', () => {
+  it('searches without accents or case, and sorts', async () => {
+    const songs = [
+      (await entry(1, { title: 'Été', artist: 'Zoé', openedAt: 5000 })).song,
+      (await entry(2, { title: 'Song 10', artist: '' })).song,
+      (await entry(3, { title: 'Song 2', artist: 'Ann', favorite: true })).song,
+    ];
+    const titles = (list: Song[]) => list.map((song) => song.title);
+    expect(titles(findSongs(songs, 'ZOE ete', 'title', false))).toEqual(['Été']);
+    expect(titles(findSongs(songs, '', 'title', false))).toEqual(['Été', 'Song 2', 'Song 10']);
+    expect(titles(findSongs(songs, '', 'artist', false))).toEqual(['Song 2', 'Été', 'Song 10']);
+    expect(titles(findSongs(songs, '', 'recent', false))).toEqual(['Été', 'Song 2', 'Song 10']);
+    expect(titles(findSongs(songs, '', 'recent', true))).toEqual(['Song 2']);
+  });
+});
