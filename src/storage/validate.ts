@@ -1,6 +1,7 @@
 import { normalizeOffset } from '../sync/timing';
+import type { Run } from '../practice/judge';
 import { isVideoId } from '../sync/videoAddress';
-import { DEFAULT_SETTINGS, type Settings, type Song, type VideoLink } from './types';
+import { DEFAULT_SETTINGS, MAX_SCORES, type Settings, type Song, type VideoLink } from './types';
 
 type Loose = Record<string, unknown>;
 
@@ -30,12 +31,32 @@ function video(value: unknown): VideoLink {
 
 const TIME = 8.64e15;
 
+function score(value: unknown): Run {
+  if (!isRecord(value)) throw new Error('score expected');
+  const count = (key: string) => Math.floor(number(value[key], 0, 1e6));
+  return {
+    at: number(value.at, 0, TIME),
+    track: count('track'),
+    speed: number(value.speed, 0.25, 2),
+    firstBar: count('firstBar'),
+    lastBar: count('lastBar'),
+    right: count('right'),
+    offTime: count('offTime'),
+    wrong: count('wrong'),
+    missed: count('missed'),
+    unsure: count('unsure'),
+  };
+}
+
 /** Rebuilds a song from untrusted data, field by field. Throws when one is wrong. */
 export function toSong(value: unknown): Song {
   if (!isRecord(value)) throw new Error('song expected');
   if (typeof value.id !== 'string' || !/^[0-9a-f]{64}$/.test(value.id)) throw new Error('id expected');
   if (!Array.isArray(value.videos) || value.videos.length > 50) throw new Error('videos expected');
   const videos = value.videos.map(video);
+  // Songs kept before the microphone existed have no scores.
+  const scores = value.scores ?? [];
+  if (!Array.isArray(scores) || scores.length > MAX_SCORES) throw new Error('scores expected');
   const active = value.activeVideo;
   return {
     id: value.id,
@@ -52,6 +73,7 @@ export function toSong(value: unknown): Song {
     track: Math.floor(number(value.track, 0, 1000)),
     speed: number(value.speed, 0.25, 2),
     position: Math.floor(number(value.position, 0, 1e9)),
+    scores: scores.map(score),
   };
 }
 
@@ -68,5 +90,9 @@ export function toSettings(value: unknown): Settings {
     volume: pick('volume', within(0, 1)),
     metronome: pick('metronome', isFlag),
     countIn: pick('countIn', isFlag),
+    micDevice: pick('micDevice', (v) => typeof v === 'string' && v.length <= 500),
+    micDelay: pick('micDelay', (v) => v === null || within(0, 1000)(v)),
+    timing: pick('timing', within(20, 300)),
+    tuning: pick('tuning', within(10, 100)),
   };
 }

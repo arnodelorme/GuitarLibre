@@ -17,6 +17,7 @@ export function newSong(id: string, fileName: string, summary: ScoreSummary, sou
     track: 0,
     speed: 1,
     position: 0,
+    scores: [],
   };
 }
 
