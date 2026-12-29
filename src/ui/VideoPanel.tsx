@@ -1,0 +1,168 @@
+import { useState, type FormEvent, type RefCallback } from 'react';
+import type { Song } from '../storage/types';
+import { normalizeOffset } from '../sync/timing';
+import { videoIdFromAddress } from '../sync/videoAddress';
+import type { VideoSession } from '../sync/videoSession';
+import { useWatched } from './hooks';
+
+export function VideoDock({ host, session }: { host: RefCallback<HTMLDivElement>; session: VideoSession | null }) {
+  return (
+    <div className="dock">
+      <div className="video" ref={host} data-testid="video" />
+      {session && <DockStatus session={session} />}
+    </div>
+  );
+}
+
+function DockStatus({ session }: { session: VideoSession }) {
+  const { status, message } = useWatched(session.state);
+  if (status === 'ready') return null;
+  return status === 'error' ? (
+    <p className="dock-message error" role="alert">
+      {message} The tablature plays with its own sounds instead.
+    </p>
+  ) : (
+    <p className="dock-message">Loading the video…</p>
+  );
+}
+
+interface Props {
+  song: Song;
+  save(part: Partial<Omit<Song, 'id'>>): void;
+  /** The running video, or null when the tablature plays its own sounds. */
+  session: VideoSession | null;
+}
+
+export function VideoPanel({ song, save, session }: Props) {
+  const [address, setAddress] = useState('');
+  const [problem, setProblem] = useState('');
+
+  const add = (event: FormEvent) => {
+    event.preventDefault();
+    const videoId = videoIdFromAddress(address);
+    if (!videoId) {
+      setProblem('This is not the address of a YouTube video.');
+      return;
+    }
+    setProblem('');
+    setAddress('');
+    const known = song.videos.some((video) => video.videoId === videoId);
+    save({ videos: known ? song.videos : [...song.videos, { videoId, offset: 0 }], activeVideo: videoId });
+  };
+
+  return (
+    <>
+      <h2>Play along with a video</h2>
+      <fieldset className="choices">
+        <legend>Sound</legend>
+        <label>
+          <input type="radio" name="sound" checked={song.activeVideo === null} onChange={() => save({ activeVideo: null })} />
+          <span>Tablature sounds</span>
+        </label>
+        {song.videos.map((video, index) => (
+          <div className="choice" key={video.videoId}>
+            <label>
+              <input type="radio" name="sound" checked={song.activeVideo === video.videoId} onChange={() => save({ activeVideo: video.videoId })} />
+              <span>
+                Video {index + 1} <small>{video.videoId}</small>
+              </span>
+            </label>
+            <button
+              type="button"
+              className="link"
+              onClick={() =>
+                save({
+                  videos: song.videos.filter((other) => other.videoId !== video.videoId),
+                  activeVideo: song.activeVideo === video.videoId ? null : song.activeVideo,
+                })
+              }
+            >
+              Remove
+            </button>
+          </div>
+        ))}
+      </fieldset>
+
+      {song.activeVideo && session && <OffsetEditor song={song} save={save} session={session} />}
+
+      <form className="stack" onSubmit={add}>
+        <label htmlFor="video-address">Add a YouTube video</label>
+        <div className="row">
+          <input
+            id="video-address"
+            type="text"
+            inputMode="url"
+            autoComplete="off"
+            placeholder="https://www.youtube.com/watch?v=…"
+            value={address}
+            aria-invalid={problem !== ''}
+            onChange={(event) => setAddress(event.target.value)}
+          />
+          <button className="button">Add</button>
+        </div>
+        {problem && (
+          <p className="error" role="alert">
+            {problem}
+          </p>
+        )}
+        <p className="hint">Paste the address of the video. YouTube is contacted only when you choose a video, and its own privacy rules then apply.</p>
+      </form>
+    </>
+  );
+}
+
+function OffsetEditor({ song, save, session }: { song: Song; save: Props['save']; session: VideoSession }) {
+  const { status } = useWatched(session.state);
+  const offset = song.videos.find((video) => video.videoId === song.activeVideo)?.offset ?? 0;
+  const [draft, setDraft] = useState<string | null>(null);
+
+  const change = (value: number) => {
+    setDraft(null);
+    save({ videos: song.videos.map((video) => (video.videoId === song.activeVideo ? { ...video, offset: normalizeOffset(value) } : video)) });
+  };
+  const commit = () => {
+    if (draft === null) return;
+    const value = Number(draft.replace(',', '.'));
+    if (draft.trim() !== '' && Number.isFinite(value)) change(value);
+    else setDraft(null);
+  };
+
+  return (
+    <div className="stack offset">
+      <label htmlFor="offset">Bar 1 starts in the video at</label>
+      <div className="row">
+        <button className="button" aria-label="Half a second earlier" onClick={() => change(offset - 0.5)}>
+          −0.5
+        </button>
+        <button className="button" aria-label="A tenth of a second earlier" onClick={() => change(offset - 0.1)}>
+          −0.1
+        </button>
+        <input
+          id="offset"
+          type="text"
+          inputMode="decimal"
+          value={draft ?? offset.toFixed(2)}
+          onChange={(event) => setDraft(event.target.value)}
+          onBlur={commit}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') commit();
+          }}
+        />
+        <span>s</span>
+        <button className="button" aria-label="A tenth of a second later" onClick={() => change(offset + 0.1)}>
+          +0.1
+        </button>
+        <button className="button" aria-label="Half a second later" onClick={() => change(offset + 0.5)}>
+          +0.5
+        </button>
+      </div>
+      <button className="button" disabled={status !== 'ready'} onClick={() => change(session.videoTime)}>
+        Bar 1 starts now
+      </button>
+      <p className="hint">
+        Play the video and press “Bar 1 starts now” on the first beat of the tablature, then correct by tenths. The video leads, so a recording that is faster or
+        slower than the tablature drifts away from it.
+      </p>
+    </div>
+  );
+}
