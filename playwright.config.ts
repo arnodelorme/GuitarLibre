@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// Another port avoids testing the build of another copy: PORT=4180 npm run test:e2e
+const address = `http://localhost:${process.env.PORT ?? 4173}/GuitarLibre/`;
+
 /** Drives the production build, served under /GuitarLibre/ as on GitHub Pages. */
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -13,13 +16,13 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     ...devices['Desktop Chrome'],
-    baseURL: 'http://localhost:4173/GuitarLibre/',
+    baseURL: address,
     trace: 'retain-on-failure',
     launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] },
   },
   webServer: {
-    command: 'npm run preview',
-    url: 'http://localhost:4173/GuitarLibre/',
+    command: `npx vite preview --port ${process.env.PORT ?? 4173} --strictPort`,
+    url: address,
     reuseExistingServer: !process.env.CI,
   },
 });
