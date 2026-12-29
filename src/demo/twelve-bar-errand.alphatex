@@ -1,0 +1,69 @@
+\title "Twelve Bar Errand"
+\subtitle "Shuffle in A"
+\artist "GuitarLibre"
+\copyright "Original tune written for GuitarLibre, MIT license"
+\tempo 112
+\track "Lead guitar" "Lead"
+\staff {score tabs}
+\tuning (E4 B3 G3 D3 A2 E2)
+\instrument 27
+\ts (4 4)
+\tf triplet8th
+r.4 5.2.8 8.2.8 5.1.4 8.2.4 |
+7.3.4{v} 5.3.8 7.4.8 r.2 |
+5.3.8 7.3.8 5.2.4 8.2.8 5.2.8 7.3.4 |
+5.3.2{v} r.2 |
+7.3.8 5.2.8 8.2.4 7.2.8 5.2.8 7.3.4 |
+8.2.8 5.1.8 5.1.4 8.2.8 5.2.8 7.3.4 |
+5.4.8 7.4.8 5.3.4 7.3.4 5.2.4 |
+7.4.2{v} r.2 |
+9.3.8 9.2.8 7.1.4 9.2.8 7.2.8 9.3.4 |
+7.2.8 5.2.8 7.3.4 5.3.8 7.4.8 5.4.4 |
+5.3.8 7.3.8 5.2.8 8.2.8 5.1.4 8.1.4 |
+7.1.4 4.1.4 0.1.2{v}
+\track "Rhythm guitar" "Rhy"
+\staff {score tabs}
+\tuning (E4 B3 G3 D3 A2 E2)
+\instrument 29
+:8 (0.5 2.4) (0.5 2.4) (0.5 4.4) (0.5 2.4) (0.5 2.4) (0.5 2.4) (0.5 4.4) (0.5 2.4) |
+(0.4 2.3) (0.4 2.3) (0.4 4.3) (0.4 2.3) (0.4 2.3) (0.4 2.3) (0.4 4.3) (0.4 2.3) |
+(0.5 2.4) (0.5 2.4) (0.5 4.4) (0.5 2.4) (0.5 2.4) (0.5 2.4) (0.5 4.4) (0.5 2.4) |
+(0.5 2.4) (0.5 2.4) (0.5 4.4) (0.5 2.4) (0.5 2.4) (0.5 2.4) (0.5 4.4) (0.5 2.4) |
+(0.4 2.3) (0.4 2.3) (0.4 4.3) (0.4 2.3) (0.4 2.3) (0.4 2.3) (0.4 4.3) (0.4 2.3) |
+(0.4 2.3) (0.4 2.3) (0.4 4.3) (0.4 2.3) (0.4 2.3) (0.4 2.3) (0.4 4.3) (0.4 2.3) |
+(0.5 2.4) (0.5 2.4) (0.5 4.4) (0.5 2.4) (0.5 2.4) (0.5 2.4) (0.5 4.4) (0.5 2.4) |
+(0.5 2.4) (0.5 2.4) (0.5 4.4) (0.5 2.4) (0.5 2.4) (0.5 2.4) (0.5 4.4) (0.5 2.4) |
+(0.6 2.5) (0.6 2.5) (0.6 4.5) (0.6 2.5) (0.6 2.5) (0.6 2.5) (0.6 4.5) (0.6 2.5) |
+(0.4 2.3) (0.4 2.3) (0.4 4.3) (0.4 2.3) (0.4 2.3) (0.4 2.3) (0.4 4.3) (0.4 2.3) |
+(0.5 2.4) (0.5 2.4) (0.5 4.4) (0.5 2.4) (0.5 2.4) (0.5 2.4) (0.5 4.4) (0.5 2.4) |
+(0.6 2.5) (0.6 2.5) (0.6 4.5) (0.6 2.5) (0.6 2.5) (0.6 2.5) (0.6 4.5) (0.6 2.5)
+\track "Bass" "Bass"
+\staff {score tabs}
+\tuning (G2 D2 A1 E1)
+\instrument 33
+:4 0.3 4.2 2.1 4.2 |
+0.2 4.1 2.1 4.1 |
+0.3 4.2 2.1 4.2 |
+0.3 4.2 2.1 4.2 |
+0.2 4.1 2.1 4.1 |
+0.2 4.1 2.1 4.1 |
+0.3 4.2 2.1 4.2 |
+0.3 4.2 2.1 4.2 |
+0.4 4.3 2.2 4.3 |
+0.2 4.1 2.1 4.1 |
+0.3 4.2 2.1 4.2 |
+0.4 4.3 2.2 4.3
+\track "Drums" "Dr" { instrument percussion }
+\articulation defaults
+(KickHit HiHatClosed).8 HiHatClosed.8 (SnareHit HiHatClosed).8 HiHatClosed.8 (KickHit HiHatClosed).8 (KickHit HiHatClosed).8 (SnareHit HiHatClosed).8 HiHatClosed.8 |
+(KickHit HiHatClosed).8 HiHatClosed.8 (SnareHit HiHatClosed).8 HiHatClosed.8 (KickHit HiHatClosed).8 (KickHit HiHatClosed).8 (SnareHit HiHatClosed).8 HiHatClosed.8 |
+(KickHit HiHatClosed).8 HiHatClosed.8 (SnareHit HiHatClosed).8 HiHatClosed.8 (KickHit HiHatClosed).8 (KickHit HiHatClosed).8 (SnareHit HiHatClosed).8 HiHatClosed.8 |
+(KickHit HiHatClosed).8 HiHatClosed.8 (SnareHit HiHatClosed).8 HiHatClosed.8 (KickHit HiHatClosed).8 (KickHit HiHatClosed).8 (SnareHit HiHatClosed).8 HiHatClosed.8 |
+(KickHit HiHatClosed).8 HiHatClosed.8 (SnareHit HiHatClosed).8 HiHatClosed.8 (KickHit HiHatClosed).8 (KickHit HiHatClosed).8 (SnareHit HiHatClosed).8 HiHatClosed.8 |
+(KickHit HiHatClosed).8 HiHatClosed.8 (SnareHit HiHatClosed).8 HiHatClosed.8 (KickHit HiHatClosed).8 (KickHit HiHatClosed).8 (SnareHit HiHatClosed).8 HiHatClosed.8 |
+(KickHit HiHatClosed).8 HiHatClosed.8 (SnareHit HiHatClosed).8 HiHatClosed.8 (KickHit HiHatClosed).8 (KickHit HiHatClosed).8 (SnareHit HiHatClosed).8 HiHatClosed.8 |
+(KickHit HiHatClosed).8 HiHatClosed.8 (SnareHit HiHatClosed).8 HiHatClosed.8 (KickHit HiHatClosed).8 (KickHit HiHatClosed).8 (SnareHit HiHatClosed).8 HiHatClosed.8 |
+(KickHit HiHatClosed).8 HiHatClosed.8 (SnareHit HiHatClosed).8 HiHatClosed.8 (KickHit HiHatClosed).8 (KickHit HiHatClosed).8 (SnareHit HiHatClosed).8 HiHatClosed.8 |
+(KickHit HiHatClosed).8 HiHatClosed.8 (SnareHit HiHatClosed).8 HiHatClosed.8 (KickHit HiHatClosed).8 (KickHit HiHatClosed).8 (SnareHit HiHatClosed).8 HiHatClosed.8 |
+(KickHit HiHatClosed).8 HiHatClosed.8 (SnareHit HiHatClosed).8 HiHatClosed.8 (KickHit HiHatClosed).8 (KickHit HiHatClosed).8 (SnareHit HiHatClosed).8 HiHatClosed.8 |
+(KickHit HiHatClosed).8 HiHatClosed.8 (SnareHit HiHatClosed).8 HiHatClosed.8 (KickHit HiHatClosed).8 (KickHit HiHatClosed).8 (SnareHit HiHatClosed).8 HiHatClosed.8
