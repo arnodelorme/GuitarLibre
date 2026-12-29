@@ -1,13 +1,14 @@
 /**
  * Arithmetic between the time of a video and the time of the tablature, in seconds.
- * The offset is the video time at which bar 1 of the tablature starts.
+ * The offset is the video time at which bar 1 of the tablature starts. The tempo is the number of
+ * seconds of the score that pass in one second of the video: above 1, the recording is faster.
  */
-export function videoToScore(videoSeconds: number, offset: number): number {
-  return Math.max(0, videoSeconds - offset);
+export function videoToScore(videoSeconds: number, offset: number, tempo = 1): number {
+  return Math.max(0, (videoSeconds - offset) * tempo);
 }
 
-export function scoreToVideo(scoreSeconds: number, offset: number): number {
-  return Math.max(0, scoreSeconds + offset);
+export function scoreToVideo(scoreSeconds: number, offset: number, tempo = 1): number {
+  return Math.max(0, scoreSeconds / tempo + offset);
 }
 
 export const MAX_OFFSET_SECONDS = 3600;
@@ -17,6 +18,12 @@ export function normalizeOffset(seconds: number): number {
   if (!Number.isFinite(seconds)) return 0;
   const limited = Math.min(MAX_OFFSET_SECONDS, Math.max(-MAX_OFFSET_SECONDS, seconds));
   return Math.round(limited * 100) / 100 || 0;
+}
+
+/** The tempo of a recording against its tablature, within the half and the double. */
+export function normalizeTempo(tempo: number): number {
+  if (!Number.isFinite(tempo)) return 1;
+  return Math.round(Math.min(2, Math.max(0.5, tempo)) * 10_000) / 10_000;
 }
 
 /** The allowed rate closest to the wanted one. The slower one wins a tie. */

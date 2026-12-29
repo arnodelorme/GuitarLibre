@@ -4,7 +4,8 @@ import { Listener } from '../practice/listener';
 import { ImportError } from '../notation/parse';
 import { readScoreSummary } from '../notation/readFile';
 import { MAX_SCORES, type Settings, type Song, type VideoLink } from '../storage/types';
-import { VideoSession } from '../sync/videoSession';
+import { VideoMatcher } from '../sync/matcher';
+import { VideoSession, type Timing } from '../sync/videoSession';
 import { useApp } from './context';
 import { DetailsPanel } from './DetailsPanel';
 import { useWatched } from './hooks';
@@ -74,6 +75,7 @@ function Player({ initialSong, bytes }: { initialSong: Song; bytes: Uint8Array }
   const [song, setSong] = useState(initialSong);
   const [player, setPlayer] = useState<ScorePlayer | null>(null);
   const [listener, setListener] = useState<Listener | null>(null);
+  const [matcher, setMatcher] = useState<VideoMatcher | null>(null);
   const scores = useRef(initialSong.scores);
   const [panel, setPanel] = useState<PanelName | null>(() => (isWide() ? 'tracks' : null));
   // Read once, when the player is made. Later changes go through setLook.
@@ -162,6 +164,23 @@ function Player({ initialSong, bytes }: { initialSong: Song; bytes: Uint8Array }
     listener?.configure(listenerOptions(settings));
   }, [listener, settings]);
 
+  const keepTiming = useRef<(videoId: string, timing: Timing) => void>(() => undefined);
+  useEffect(() => {
+    keepTiming.current = (videoId, timing) => save({ videos: song.videos.map((video) => (video.videoId === videoId ? { ...video, ...timing } : video)) });
+  }, [save, song.videos]);
+  useEffect(() => {
+    if (!player) return;
+    const made = new VideoMatcher(player, listenerOptions(first.settings), (videoId, timing) => keepTiming.current(videoId, timing));
+    setMatcher(made);
+    return () => {
+      made.close();
+      setMatcher(null);
+    };
+  }, [player, first]);
+  useEffect(() => {
+    matcher?.configure(listenerOptions(settings));
+  }, [matcher, settings]);
+
   useEffect(() => {
     document.title = `${song.title} · GuitarLibre`;
   }, [song.title]);
@@ -195,10 +214,10 @@ function Player({ initialSong, bytes }: { initialSong: Song; bytes: Uint8Array }
         {player && <Progress player={player} />}
       </div>
 
-      {player && active && <VideoHost key={active.videoId} player={player} link={active} song={song} save={save} panel={panel} />}
-      {player && !active && panel === 'video' && (
+      {player && matcher && active && <VideoHost key={active.videoId} player={player} matcher={matcher} link={active} song={song} save={save} panel={panel} />}
+      {player && matcher && !active && panel === 'video' && (
         <aside className="panel" aria-label="Video">
-          <VideoPanel song={song} save={save} session={null} />
+          <VideoPanel song={song} save={save} session={null} matcher={matcher} />
         </aside>
       )}
       {player && panel === 'tracks' && (
@@ -277,6 +296,7 @@ function ViewControls({ player }: { player: ScorePlayer }) {
 
 interface VideoHostProps {
   player: ScorePlayer;
+  matcher: VideoMatcher;
   link: VideoLink;
   song: Song;
   save(part: Partial<Omit<Song, 'id'>>): void;
@@ -284,34 +304,36 @@ interface VideoHostProps {
 }
 
 /** Keeps the video in view for as long as it leads, whichever panel is open. */
-function VideoHost({ player, link, song, save, panel }: VideoHostProps) {
+function VideoHost({ player, matcher, link, song, save, panel }: VideoHostProps) {
   const [session, setSession] = useState<VideoSession | null>(null);
-  const offset = useRef(link.offset);
+  const timing = useRef<Timing>(link);
 
   const attach = useCallback(
     (host: HTMLDivElement | null) => {
       if (!host) return;
-      const made = new VideoSession(host, player, link.videoId, offset.current);
+      const made = new VideoSession(host, player, link.videoId, timing.current);
       setSession(made);
+      matcher.attach(made);
       return () => {
+        matcher.detach(made);
         made.close();
         setSession(null);
       };
     },
-    [player, link.videoId],
+    [player, matcher, link.videoId],
   );
 
   useEffect(() => {
-    offset.current = link.offset;
-    session?.setOffset(link.offset);
-  }, [session, link.offset]);
+    timing.current = { offset: link.offset, tempo: link.tempo };
+    session?.setTiming(timing.current);
+  }, [session, link.offset, link.tempo]);
 
   return (
     <>
       <VideoDock host={attach} session={session} />
       {panel === 'video' && (
         <aside className="panel" aria-label="Video">
-          <VideoPanel song={song} save={save} session={session} />
+          <VideoPanel song={song} save={save} session={session} matcher={matcher} />
         </aside>
       )}
     </>

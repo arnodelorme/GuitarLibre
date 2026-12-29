@@ -1,6 +1,6 @@
 import * as alphaTab from '@coderline/alphatab';
 import { barAtTick, barsOfRange, rangeOfBars, type BarSpan, type TickRange } from './bars';
-import { expectedNotes, type ExpectedNote } from './expected';
+import { expectedNotes, soundingNotes, type ExpectedNote, type SoundingNote } from './expected';
 import { Watched } from '../watched';
 import { MAX_UNPACKED_BYTES } from './limits';
 
@@ -100,6 +100,8 @@ export class ScorePlayer {
   private startTick = 0;
   private scrolled = false;
   private closed = false;
+  /** How much faster than the tablature the recording of the video is played. */
+  videoTempo = 1;
   private look: string;
 
   constructor(options: PlayerOptions) {
@@ -328,6 +330,17 @@ export class ScorePlayer {
     const target = Math.min(this.state.get().bars - 1, Math.max(0, bar + bars));
     const tick = this.startOf(target);
     if (tick !== null) this.seekTick(tick);
+  }
+
+  /** Everything that sounds in the whole song but the drums. */
+  allNotes(): SoundingNote[] {
+    const { score, tickCache } = this.api;
+    return score && tickCache ? soundingNotes(score.tracks, tickCache) : [];
+  }
+
+  /** Seconds of the score that pass in one second of the clock on the wall. */
+  get pace(): number {
+    return this.state.get().speed * (this.state.get().source === 'video' ? this.videoTempo : 1);
   }
 
   /** Time in seconds of the score at a position in ticks. */

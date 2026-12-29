@@ -1,4 +1,4 @@
-import { normalizeOffset } from '../sync/timing';
+import { normalizeOffset, normalizeTempo } from '../sync/timing';
 import type { Run } from '../practice/judge';
 import { isVideoId } from '../sync/videoAddress';
 import { DEFAULT_SETTINGS, MAX_SCORES, type Settings, type Song, type VideoLink } from './types';
@@ -26,7 +26,12 @@ function flag(value: unknown): boolean {
 
 function video(value: unknown): VideoLink {
   if (!isRecord(value) || !isVideoId(value.videoId)) throw new Error('video expected');
-  return { videoId: value.videoId, offset: normalizeOffset(number(value.offset, -1e6, 1e6)) };
+  return {
+    videoId: value.videoId,
+    offset: normalizeOffset(number(value.offset, -1e6, 1e6)),
+    // Videos kept before the automatic line-up have no tempo.
+    tempo: normalizeTempo(number(value.tempo ?? 1, 0, 100)),
+  };
 }
 
 const TIME = 8.64e15;
