@@ -53,6 +53,9 @@ export interface ScoreClock {
   pause(): void;
 }
 
+/** The clicks of alphaTab peak six times below the music at volume 1, and would hardly be heard. */
+const CLICK_VOLUME = 5;
+
 const PALETTE: Record<Shade, { ink: string; soft: string; line: string; number: string }> = {
   light: { ink: '#1d2321', soft: '#1d232190', line: '#a3aaa5', number: '#0f6b5c' },
   dark: { ink: '#eceee9', soft: '#eceee990', line: '#66706b', number: '#6fd3bb' },
@@ -127,8 +130,8 @@ export class ScorePlayer {
     // Timing stored in the file belongs to an audio track that is not used here.
     api.useSyncPoints = false;
     api.masterVolume = options.volume;
-    api.metronomeVolume = options.metronome ? 1 : 0;
-    api.countInVolume = options.countIn ? 1 : 0;
+    api.metronomeVolume = options.metronome ? CLICK_VOLUME : 0;
+    api.countInVolume = options.countIn ? CLICK_VOLUME : 0;
 
     api.scoreLoaded.on((score) => this.onScore(score));
     api.midiLoaded.on(() => this.onMidi());
@@ -294,12 +297,12 @@ export class ScorePlayer {
   }
 
   setMetronome(on: boolean) {
-    this.api.metronomeVolume = on ? 1 : 0;
+    this.api.metronomeVolume = on ? CLICK_VOLUME : 0;
     this.change({ metronome: on });
   }
 
   setCountIn(on: boolean) {
-    this.api.countInVolume = on ? 1 : 0;
+    this.api.countInVolume = on ? CLICK_VOLUME : 0;
     this.change({ countIn: on });
   }
 
@@ -368,7 +371,8 @@ export class ScorePlayer {
 
   private switchMode(mode: alphaTab.PlayerMode) {
     this.api.pause();
-    this.startTick = this.api.tickPosition;
+    // Before the music is loaded, startTick still holds the saved position.
+    if (this.spans.length > 0) this.startTick = this.api.tickPosition;
     this.api.settings.player.playerMode = mode;
     this.api.updateSettings();
     // The new player loads its sounds first. playerReady tells when it can play.

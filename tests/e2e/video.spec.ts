@@ -113,6 +113,22 @@ test('loops with a video', async ({ page }) => {
   await expect(page.getByTestId('bar')).toHaveText('Bar 1 / 16');
 });
 
+test('opens again where the song was left, with its video', async ({ page }) => {
+  await goOffline(page);
+  await withVideo(page);
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
+  await expect(page.getByTestId('bar')).toHaveText('Bar 5 / 16');
+  await page.waitForTimeout(3300);
+  await page.reload();
+  await drawn(page);
+  await expect(page.getByTestId('video')).toHaveText(`video ${VIDEO}`);
+  await expect(page.getByTestId('bar')).toHaveText('Bar 5 / 16');
+  await page.locator('.play').click();
+  // Four bars at 84 beats per minute last 11.4 seconds.
+  await expect.poll(() => videoTime(page)).toBeGreaterThan(11.4);
+  await expect.poll(() => tick(page)).toBeGreaterThan(4 * 3840);
+});
+
 test('sets the offset from the video', async ({ page }) => {
   await goOffline(page);
   await withVideo(page);
