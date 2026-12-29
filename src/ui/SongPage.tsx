@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScorePlayer } from '../notation/scorePlayer';
+import { Listener } from '../practice/listener';
 import { ImportError } from '../notation/parse';
 import { readScoreSummary } from '../notation/readFile';
-import type { Settings, Song, VideoLink } from '../storage/types';
+import { MAX_SCORES, type Settings, type Song, type VideoLink } from '../storage/types';
 import { VideoSession } from '../sync/videoSession';
 import { useApp } from './context';
 import { DetailsPanel } from './DetailsPanel';
 import { useWatched } from './hooks';
 import { Icon, type IconName } from './icons';
+import { ListenPanel } from './ListenPanel';
 import { Mixer } from './Mixer';
+import { listenerOptions } from './listening';
 import { Transport } from './Transport';
 import { useShortcuts } from './useShortcuts';
 import { VideoDock, VideoPanel } from './VideoPanel';
@@ -56,9 +59,10 @@ export function SongPage({ id }: { id: string }) {
   return <Player initialSong={loaded.song} bytes={loaded.bytes} />;
 }
 
-type PanelName = 'tracks' | 'video' | 'details';
+type PanelName = 'tracks' | 'listen' | 'video' | 'details';
 const PANELS: { name: PanelName; label: string; icon: IconName }[] = [
   { name: 'tracks', label: 'Tracks', icon: 'tracks' },
+  { name: 'listen', label: 'Listen', icon: 'mic' },
   { name: 'video', label: 'Video', icon: 'video' },
   { name: 'details', label: 'Details', icon: 'info' },
 ];
@@ -66,9 +70,11 @@ const SAVE_EVERY_MS = 3000;
 const isWide = () => window.matchMedia('(min-width: 900px)').matches;
 
 function Player({ initialSong, bytes }: { initialSong: Song; bytes: Uint8Array }) {
-  const { store, settings, shade, notify } = useApp();
+  const { store, settings, shade, changeSettings, notify } = useApp();
   const [song, setSong] = useState(initialSong);
   const [player, setPlayer] = useState<ScorePlayer | null>(null);
+  const [listener, setListener] = useState<Listener | null>(null);
+  const scores = useRef(initialSong.scores);
   const [panel, setPanel] = useState<PanelName | null>(() => (isWide() ? 'tracks' : null));
   // Read once, when the player is made. Later changes go through setLook.
   const [first] = useState({ shade, settings });
@@ -131,6 +137,31 @@ function Player({ initialSong, bytes }: { initialSong: Song; bytes: Uint8Array }
   useEffect(() => {
     player?.setLook(shade, settings.staves, settings.zoom);
   }, [player, shade, settings.staves, settings.zoom]);
+  const keepDelay = useRef<(seconds: number) => void>(() => undefined);
+  useEffect(() => {
+    keepDelay.current = (seconds) => changeSettings({ micDelay: Math.round(seconds * 1000) });
+  }, [changeSettings]);
+  useEffect(() => {
+    if (!player) return;
+    const made = new Listener(
+      player,
+      listenerOptions(first.settings),
+      (run) => {
+        scores.current = [...scores.current, run].slice(-MAX_SCORES);
+        save({ scores: scores.current });
+      },
+      (seconds) => keepDelay.current(seconds),
+    );
+    setListener(made);
+    return () => {
+      made.close();
+      setListener(null);
+    };
+  }, [player, first, save]);
+  useEffect(() => {
+    listener?.configure(listenerOptions(settings));
+  }, [listener, settings]);
+
   useEffect(() => {
     document.title = `${song.title} · GuitarLibre`;
   }, [song.title]);
@@ -153,6 +184,7 @@ function Player({ initialSong, bytes }: { initialSong: Song; bytes: Uint8Array }
             <button key={name} className={`button ${panel === name ? 'on' : ''}`} aria-label={label} title={label} aria-pressed={panel === name} onClick={() => setPanel(panel === name ? null : name)}>
               <Icon name={icon} />
               <span>{label}</span>
+              {name === 'listen' && listener && <Live listener={listener} />}
             </button>
           ))}
         </div>
@@ -174,6 +206,11 @@ function Player({ initialSong, bytes }: { initialSong: Song; bytes: Uint8Array }
           <Mixer player={player} />
         </aside>
       )}
+      {player && listener && panel === 'listen' && (
+        <aside className="panel" aria-label="Listen">
+          <ListenPanel player={player} listener={listener} scores={song.scores} />
+        </aside>
+      )}
       {panel === 'details' && (
         <aside className="panel" aria-label="Details">
           <DetailsPanel song={song} save={save} />
@@ -184,6 +221,12 @@ function Player({ initialSong, bytes }: { initialSong: Song; bytes: Uint8Array }
       {player && <Shortcuts player={player} />}
     </main>
   );
+}
+
+/** Shows that the microphone is on, whichever panel is open. */
+function Live({ listener }: { listener: Listener }) {
+  const { status } = useWatched(listener.state);
+  return status === 'on' ? <i className="live" role="img" aria-label="The microphone is on" /> : null;
 }
 
 function Shortcuts({ player }: { player: ScorePlayer }) {

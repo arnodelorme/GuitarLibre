@@ -10,6 +10,9 @@ interface Schema extends DBSchema {
 
 const SETTINGS_KEY = 'main';
 
+/** Songs kept by an earlier version have no scores. */
+const complete = (song: Song): Song => ({ ...song, scores: song.scores ?? [] });
+
 /** The song library, kept in the browser with IndexedDB. */
 export class Library {
   private readonly db: IDBPDatabase<Schema>;
@@ -29,12 +32,13 @@ export class Library {
     return new Library(db);
   }
 
-  songs(): Promise<Song[]> {
-    return this.db.getAll('songs');
+  async songs(): Promise<Song[]> {
+    return (await this.db.getAll('songs')).map(complete);
   }
 
-  song(id: string): Promise<Song | undefined> {
-    return this.db.get('songs', id);
+  async song(id: string): Promise<Song | undefined> {
+    const song = await this.db.get('songs', id);
+    return song && complete(song);
   }
 
   async file(id: string): Promise<Uint8Array | undefined> {

@@ -19,6 +19,7 @@ There is no account, no advertisement and no tracking. Your files stay on your d
 - **Shows** notes, tablature or both, with chord diagrams, and follows the music with a cursor.
 - **Plays** every instrument. Each track can be shown, muted, played alone or made louder.
 - **Helps you practice**: speed from 25% to 150%, loop on the bars you choose, metronome, count-in, full screen.
+- **Listens to your guitar**, through a microphone or an audio interface: a tuner, a color on each single note (right, wrong, early, late or missed), a score, and a mode that waits for each note.
 - **Plays along with YouTube**: add a video by its address and say when bar 1 starts. The video leads and the tablature follows.
 - **Remembers** your songs, with their videos, track, speed and last position. Search, favorites, backup and restore.
 - **Works** on a computer, a tablet or a phone, in a light or a dark theme.
@@ -39,6 +40,12 @@ Drop a file in the large box of the library page, or press the box to choose one
 
 To play along with a video, open **Video**, paste its address and press **Add**. Start the video, press **Bar 1 starts now** on the first beat of the tablature, and correct by tenths of a second.
 
+## Play with your guitar
+
+Open **Listen**, press **Start listening** and allow the microphone. **Wear headphones**, or the microphone hears the music of the page too. Press **Measure** once, so that the delay of your computer is not taken for lateness. Then press Play, or **Wait for each note** to go at your own pace.
+
+Green is right, red is wrong, orange is early or late, gray is missed or not sure. Only single notes are checked. Chords are shown, but not judged in this version. How it works and how often it is wrong: [docs/audio.md](docs/audio.md).
+
 | Key | Action | Key | Action |
 |---|---|---|---|
 | Space | Play or pause | − and + | Slower or faster |
@@ -50,7 +57,7 @@ To play along with a video, open **Video**, paste its address and press **Add**.
 
 Your songs are kept by your browser, on your device only. **Clearing the browser's data deletes them**, and some browsers do it by themselves when a site is not visited for a while. Save a backup from the library page from time to time. The backup holds your files too, and moves your songs to another device.
 
-Nothing you import is sent anywhere. YouTube is contacted only when you choose a video for a song, or open a song that uses one. Its own privacy rules then apply. The same goes for GProTab, which gets the words you search when you open it.
+Nothing you import is sent anywhere. The sound of the microphone is analyzed on your device, and is never recorded or sent. YouTube is contacted only when you choose a video for a song, or open a song that uses one. Its own privacy rules then apply. The same goes for GProTab, which gets the words you search when you open it.
 
 ## Software license and music copyright
 
@@ -61,12 +68,13 @@ These are two different things.
 
 Please never send copyrighted music in an issue or a pull request.
 
-GuitarLibre is built on [alphaTab](https://alphatab.net) (MPL 2.0), the Bravura font (SIL OFL 1.1), the GeneralUser GS sounds, React (MIT) and idb (ISC). See [third-party.txt](public/third-party.txt).
+GuitarLibre is built on [alphaTab](https://alphatab.net) (MPL 2.0), the Bravura font (SIL OFL 1.1), the GeneralUser GS sounds, Pitchy (MIT), fft.js (MIT), React (MIT) and idb (ISC). See [third-party.txt](public/third-party.txt).
 
 ## Known limits
 
 - The video and the tablature run at the same tempo. A recording that is faster, slower or uneven drifts away from the tablature. Linking single bars to the video is planned.
 - With a video, the metronome, the count-in and the mixing of tracks are off, since the sound comes from the video. The speeds are the ones YouTube offers.
+- The note detection was measured on synthetic strings, not yet on recordings of real guitars. Chords are not judged, and notes over strings that still ring often stay gray.
 - Mute, solo and track volumes are not kept after you leave the song.
 - The tests run in Chromium only. Firefox and Safari have not been tested yet.
 - iPhones do not offer the full screen button.

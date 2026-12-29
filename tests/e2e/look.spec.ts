@@ -38,6 +38,10 @@ test('phone, 390 pixels wide', async ({ page }) => {
   await page.getByRole('button', { name: 'Tracks' }).click();
   await page.getByRole('button', { name: 'Mute Drums' }).click();
   await shoot(page, 'tracks-phone');
+  await page.getByRole('button', { name: 'Listen', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Start listening' })).toBeInViewport();
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  await shoot(page, 'listen-phone');
   await page.getByRole('button', { name: 'Video', exact: true }).click();
   await page.getByLabel('Add a YouTube video').fill('https://youtu.be/TESTVIDEO01');
   await page.getByRole('button', { name: 'Add', exact: true }).click();

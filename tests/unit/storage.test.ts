@@ -7,6 +7,8 @@ import { DEFAULT_SETTINGS, type Song } from '../../src/storage/types';
 
 const summary = { title: 'Tune', artist: 'Someone', copyright: 'CC0', bars: 4, tracks: ['Guitar'] };
 
+const RUN = { at: 5000, track: 1, speed: 0.75, firstBar: 0, lastBar: 3, right: 9, offTime: 2, wrong: 1, missed: 0, unsure: 4 };
+
 async function entry(seed: number, part: Partial<Song> = {}) {
   const bytes = Uint8Array.from({ length: 70_000 }, (_, i) => (i * seed) % 256);
   return { song: { ...newSong(await fileId(bytes), `file${seed}.gp`, summary, '', 1000 + seed), ...part }, bytes };
@@ -52,7 +54,7 @@ describe('backup', () => {
   const settings = { ...DEFAULT_SETTINGS, theme: 'dark' as const };
   const make = async () => {
     const entries = [
-      await entry(3, { title: 'Quote " and <b>', videos: [{ videoId: 'abcDEF_-123', offset: 1.25 }], activeVideo: 'abcDEF_-123', position: 960 }),
+      await entry(3, { title: 'Quote " and <b>', videos: [{ videoId: 'abcDEF_-123', offset: 1.25 }], activeVideo: 'abcDEF_-123', position: 960, scores: [RUN] }),
       await entry(5, { favorite: true, openedAt: 2000 }),
     ];
     return { entries, text: await writeBackup({ entries, settings }, new Date(0)).text() };
@@ -61,6 +63,17 @@ describe('backup', () => {
   it('comes back the same', async () => {
     const { entries, text } = await make();
     expect(await readBackup(text)).toEqual({ entries, settings });
+  });
+  it('reads songs kept before there were scores', async () => {
+    const { entries, text } = await make();
+    const data = JSON.parse(text);
+    delete data.songs[0].song.scores;
+    expect((await readBackup(JSON.stringify(data))).entries[0].song).toEqual({ ...entries[0].song, scores: [] });
+    const old = entries[1].song as Partial<Song>;
+    delete old.scores;
+    await library.add([entries[1]]);
+    expect((await library.song(entries[1].song.id))?.scores).toEqual([]);
+    expect((await library.songs())[0].scores).toEqual([]);
   });
   it('accepts an empty library', async () => {
     const text = await writeBackup({ entries: [], settings }, new Date(0)).text();
@@ -75,6 +88,7 @@ describe('backup', () => {
     ['a wrong speed', (data) => (data.songs[0].song.speed = 900)],
     ['a missing field', (data) => delete data.songs[0].song.title],
     ['a wrong video', (data) => (data.songs[0].song.videos = [{ videoId: '"><script>', offset: 0 }])],
+    ['a wrong score', (data) => (data.songs[0].song.scores = [{ ...RUN, right: 'many' }])],
     ['a wrong id', (data) => (data.songs[0].song.id = '../x')],
   ];
   it.each(broken)('refuses %s', async (_, damage) => {
@@ -95,10 +109,10 @@ describe('backup', () => {
   it('drops unknown fields and wrong settings', async () => {
     const data = JSON.parse((await make()).text);
     data.songs[0].song.extra = 'x';
-    data.settings = { theme: 'neon', zoom: 1.5, volume: 'loud' };
+    data.settings = { theme: 'neon', zoom: 1.5, volume: 'loud', micDelay: -5, timing: 1e9, tuning: 30 };
     const read = await readBackup(JSON.stringify(data));
     expect(read.entries[0].song).not.toHaveProperty('extra');
-    expect(read.settings).toEqual({ ...DEFAULT_SETTINGS, zoom: 1.5 });
+    expect(read.settings).toEqual({ ...DEFAULT_SETTINGS, zoom: 1.5, tuning: 30 });
   });
 });
 

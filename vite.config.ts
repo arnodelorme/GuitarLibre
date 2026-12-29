@@ -40,5 +40,6 @@ export default defineConfig({
   plugins: [react(), alphaTab(), contentSecurityPolicy()],
   worker: { format: 'es' },
   build: { target: 'es2022', chunkSizeWarningLimit: 2000 },
-  test: { include: ['tests/unit/**/*.test.ts'] },
+  // Seconds of sound are analyzed, which takes a while on a busy computer.
+  test: { include: ['tests/unit/**/*.test.ts'], testTimeout: 30_000 },
 });

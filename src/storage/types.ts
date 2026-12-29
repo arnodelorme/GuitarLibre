@@ -1,3 +1,5 @@
+import type { Run } from '../practice/judge';
+
 export interface VideoLink {
   videoId: string;
   /** Video time, in seconds, at which bar 1 starts. */
@@ -25,7 +27,12 @@ export interface Song {
   speed: number;
   /** Last position, in MIDI ticks. */
   position: number;
+  /** Results of playing with the microphone, the newest last. */
+  scores: Run[];
 }
+
+/** Scores kept for each song. */
+export const MAX_SCORES = 50;
 
 export interface Settings {
   theme: 'system' | 'light' | 'dark';
@@ -36,6 +43,14 @@ export interface Settings {
   countIn: boolean;
   /** The steps of the search on a tablature site were shown once. */
   searchStepsSeen: boolean;
+  /** Input chosen for the guitar. Empty for the usual one of the browser. */
+  micDevice: string;
+  /** Milliseconds between the music and the guitar in the input. Null until it is measured or typed. */
+  micDelay: number | null;
+  /** How far from the beat a note is still on time, in milliseconds. */
+  timing: number;
+  /** How far from the written pitch a note is still right, in cents. */
+  tuning: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -46,6 +61,10 @@ export const DEFAULT_SETTINGS: Settings = {
   metronome: false,
   countIn: false,
   searchStepsSeen: false,
+  micDevice: '',
+  micDelay: null,
+  timing: 100,
+  tuning: 50,
 };
 
 export interface StoredFile {

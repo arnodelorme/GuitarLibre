@@ -222,3 +222,35 @@ input.bar-input { width: 46px; text-align: center; padding: 0 2px; }
   .find-form .button { flex: 1; }
   .library { padding-top: 22px; gap: 26px; }
 }
+
+/* Listening to the guitar. The colors are drawn over the music, so they let it show through. */
+.marks { position: absolute; z-index: 1001; pointer-events: none; }
+.mark { --kind: #7d8783; border-radius: 5px; border: 2px solid var(--kind); background: color-mix(in srgb, var(--kind) 28%, transparent); }
+.marks .mark { position: absolute; }
+.mark.right { --kind: #1f9d55; }
+.mark.wrong { --kind: #d6322c; border-radius: 0; border-width: 3px; }
+.mark.early, .mark.late { --kind: #e08a1e; }
+/* The side of the thick edge tells early from late without the color. */
+.mark.early { border-left-width: 6px; }
+.mark.late { border-right-width: 6px; }
+.mark.missed, .mark.unsure { border-style: dashed; }
+.live { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: #d6322c; }
+.problem { background: var(--danger-soft); border-radius: 9px; padding: 10px 12px; }
+.tuner { background: var(--surface); border: 1px solid var(--line); border-radius: 11px; padding: 12px; display: grid; gap: 8px; }
+.tuner strong { font-size: 1.5rem; width: 3.2rem; }
+.level { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+.level span { display: block; height: 100%; background: var(--accent); }
+.level .loud { background: var(--danger); }
+.needle { flex: 1; height: 22px; position: relative; border-bottom: 1px solid var(--line); }
+.needle::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px solid var(--muted); }
+.needle span { position: absolute; top: 3px; width: 6px; height: 16px; margin-left: -3px; border-radius: 3px; background: var(--amber); }
+.needle .in-tune { background: var(--accent); }
+.cents { width: 6.2rem; font-size: 0.87rem; font-variant-numeric: tabular-nums; }
+.result { display: flex; align-items: center; gap: 12px; }
+.result strong { font-size: 1.7rem; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.87rem; }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend .mark { width: 20px; height: 18px; }
+.adjust { gap: 10px; }
+.scores li { display: flex; gap: 10px; padding: 4px 0; }
+.scores strong { width: 3rem; }
