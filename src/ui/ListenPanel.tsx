@@ -41,9 +41,14 @@ export function ListenPanel({ player, listener, scores }: Props) {
         Play along, and each note gets a color. The sound is analyzed on this device and is never recorded or sent. <strong>Wear headphones</strong>, or the
         microphone hears the music of the page too.
       </p>
-      <button className={`button ${on ? '' : 'primary'}`} disabled={status === 'starting'} onClick={() => (on ? listener.stop() : void listener.start())}>
-        <Icon name="mic" /> {on ? 'Stop listening' : status === 'starting' ? 'Starting…' : 'Start listening'}
+      <button className={`button ${on ? '' : 'primary'}`} onClick={() => (status === 'off' ? void listener.start() : listener.stop())}>
+        <Icon name="mic" /> {on ? 'Stop listening' : status === 'starting' ? 'Cancel' : 'Start listening'}
       </button>
+      {status === 'starting' && (
+        <p className="hint" role="status">
+          Starting… If your browser or your computer asks about the microphone, allow it.
+        </p>
+      )}
       {error && (
         <p className="problem" role="alert">
           {error}

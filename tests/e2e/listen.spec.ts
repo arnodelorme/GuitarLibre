@@ -138,6 +138,18 @@ test('colors the notes of a good player, measures the delay and keeps the score'
   await expect(page.getByTestId('scores').locator('li').last()).toContainText('Bars 1 to 3');
 });
 
+test('can be cancelled while the browser waits for an answer', async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = () => new Promise(() => undefined);
+  });
+  await openDemo(page, /Two String Walk/);
+  await page.getByRole('button', { name: 'Listen', exact: true }).click();
+  await page.getByRole('button', { name: 'Start listening' }).click();
+  await expect(page.getByText('asks about the microphone, allow it')).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('button', { name: 'Start listening' })).toBeVisible();
+});
+
 test('says that chords are not judged', async ({ page }) => {
   await openDemo(page, /Rain on the Skylight/);
   await page.getByRole('button', { name: 'Listen', exact: true }).click();
