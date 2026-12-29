@@ -154,7 +154,7 @@ export function App({ store, kept, initialSettings }: Props) {
           </p>
         )}
 
-        {songId ? <SongPage key={songId} id={songId} /> : <LibraryPage key={version} />}
+        {songId ? <SongPage key={songId} id={songId} /> : <LibraryPage key={version} importing={importing} onFiles={(files) => void importAll(files)} />}
 
         <div className="notices" aria-live="polite">
           {notices.map((notice) => (

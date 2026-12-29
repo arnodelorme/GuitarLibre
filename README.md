@@ -15,6 +15,7 @@ There is no account, no advertisement and no tracking. Your files stay on your d
 ## What it does
 
 - **Opens** Guitar Pro files (.gp3, .gp4, .gp5, .gpx, .gp), and also MusicXML, Capella and alphaTex.
+- **Finds**: type a song, and the tablature site [GProTab](https://gprotab.net/en) opens on the results in a new tab.
 - **Shows** notes, tablature or both, with chord diagrams, and follows the music with a cursor.
 - **Plays** every instrument. Each track can be shown, muted, played alone or made louder.
 - **Helps you practice**: speed from 25% to 150%, loop on the bars you choose, metronome, count-in, full screen.
@@ -25,9 +26,17 @@ There is no account, no advertisement and no tracking. Your files stay on your d
 
 Three original tunes are included to try it.
 
+## Find a song
+
+1. On the library page, type the name of a song, or choose **Artist** and type a name. Press **Search GProTab**. The site opens in a new tab.
+2. Choose your song there and download its Guitar Pro file.
+3. Come back to GuitarLibre and drop the file in the large box. On a phone, press the box and choose the file.
+
+If nothing is found, try fewer words: only the name of the song, without the artist. GuitarLibre only opens the other site. It does not download, host or provide the files, and the music belongs to its authors.
+
 ## Open a file
 
-Press **Import a file**, or drop a file anywhere on the page. To loop bars, drag over them in the music, or type the first and last bar at the bottom.
+Drop a file in the large box of the library page, or press the box to choose one. **Import a file** does the same from any page, and you can drop a file anywhere. To loop bars, drag over them in the music, or type the first and last bar at the bottom.
 
 To play along with a video, open **Video**, paste its address and press **Add**. Start the video, press **Bar 1 starts now** on the first beat of the tablature, and correct by tenths of a second.
 
@@ -48,7 +57,7 @@ Green is right, red is wrong, orange is early or late, gray is missed or not sur
 
 Your songs are kept by your browser, on your device only. **Clearing the browser's data deletes them**, and some browsers do it by themselves when a site is not visited for a while. Save a backup from the library page from time to time. The backup holds your files too, and moves your songs to another device.
 
-Nothing you import is sent anywhere. The sound of the microphone is analyzed on your device, and is never recorded or sent. YouTube is contacted only when you choose a video for a song, or open a song that uses one. Its own privacy rules then apply.
+Nothing you import is sent anywhere. The sound of the microphone is analyzed on your device, and is never recorded or sent. YouTube is contacted only when you choose a video for a song, or open a song that uses one. Its own privacy rules then apply. The same goes for GProTab, which gets the words you search when you open it.
 
 ## Software license and music copyright
 

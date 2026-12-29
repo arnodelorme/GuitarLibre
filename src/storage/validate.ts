@@ -90,6 +90,7 @@ export function toSettings(value: unknown): Settings {
     volume: pick('volume', within(0, 1)),
     metronome: pick('metronome', isFlag),
     countIn: pick('countIn', isFlag),
+    searchStepsSeen: pick('searchStepsSeen', isFlag),
     micDevice: pick('micDevice', (v) => typeof v === 'string' && v.length <= 500),
     micDelay: pick('micDelay', (v) => v === null || within(0, 1000)(v)),
     timing: pick('timing', within(20, 300)),
