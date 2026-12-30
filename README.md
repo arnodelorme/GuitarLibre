@@ -17,6 +17,7 @@ There is no account, no advertisement and no tracking. Your files stay on your d
 - **Opens** Guitar Pro files (.gp3, .gp4, .gp5, .gpx, .gp), and also MusicXML, Capella and alphaTex.
 - **Finds**: type a song, and the tablature site [GProTab](https://gprotab.net/en) opens on the results in a new tab.
 - **Shows** notes, tablature or both, with chord diagrams, and follows the music with a cursor.
+- **Shows the words of the song** in time with the music, when the file has them.
 - **Plays** every instrument. Each track can be shown, muted, played alone or made louder.
 - **Helps you practice**: speed from 25% to 150%, loop on the bars you choose, metronome, count-in, full screen.
 - **Listens to your guitar**, through a microphone or an audio interface: a tuner, a color on each single note (right, wrong, early, late or missed), a score, and a mode that waits for each note.
@@ -38,6 +39,10 @@ If nothing is found, try fewer words: only the name of the song, without the art
 ## Open a file
 
 Drop a file in the large box of the library page, or press the box to choose one. **Import a file** does the same from any page, and you can drop a file anywhere. To loop bars, drag over them in the music, or type the first and last bar at the bottom.
+
+## Read the words
+
+When a file holds the words of the song, the line being sung is shown above the playback buttons with the next line under it, whichever track is on screen, with or without a video. The speech bubble button hides them. The words come from your file only: lyrics written in Guitar Pro 4 or later, MusicXML, Capella or alphaTex, or texts written over the notes of a voice track. **Details** says whether a file has words. Try it with *Two String Walk*.
 
 ## Play along with a video
 
