@@ -4,6 +4,8 @@ export interface VideoLink {
   videoId: string;
   /** Video time, in seconds, at which bar 1 starts. */
   offset: number;
+  /** Seconds of the score that pass in one second of the video. Above 1, the recording is faster. */
+  tempo: number;
 }
 
 /** One song of the library, without its file. */

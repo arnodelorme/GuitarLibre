@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { BackupError, readBackup, writeBackup } from '../../src/storage/backup';
 import { fileId, Library } from '../../src/storage/library';
 import { findSongs, newSong } from '../../src/storage/songs';
-import { DEFAULT_SETTINGS, type Song } from '../../src/storage/types';
+import { DEFAULT_SETTINGS, type Song, type VideoLink } from '../../src/storage/types';
 
 const summary = { title: 'Tune', artist: 'Someone', copyright: 'CC0', bars: 4, tracks: ['Guitar'] };
 
@@ -54,7 +54,7 @@ describe('backup', () => {
   const settings = { ...DEFAULT_SETTINGS, theme: 'dark' as const };
   const make = async () => {
     const entries = [
-      await entry(3, { title: 'Quote " and <b>', videos: [{ videoId: 'abcDEF_-123', offset: 1.25 }], activeVideo: 'abcDEF_-123', position: 960, scores: [RUN] }),
+      await entry(3, { title: 'Quote " and <b>', videos: [{ videoId: 'abcDEF_-123', offset: 1.25, tempo: 0.98 }], activeVideo: 'abcDEF_-123', position: 960, scores: [RUN] }),
       await entry(5, { favorite: true, openedAt: 2000 }),
     ];
     return { entries, text: await writeBackup({ entries, settings }, new Date(0)).text() };
@@ -63,6 +63,16 @@ describe('backup', () => {
   it('comes back the same', async () => {
     const { entries, text } = await make();
     expect(await readBackup(text)).toEqual({ entries, settings });
+  });
+  it('reads videos kept before they had a tempo', async () => {
+    const { entries, text } = await make();
+    const data = JSON.parse(text);
+    delete data.songs[0].song.videos[0].tempo;
+    expect((await readBackup(JSON.stringify(data))).entries[0].song.videos).toEqual([{ videoId: 'abcDEF_-123', offset: 1.25, tempo: 1 }]);
+    const { tempo, ...old } = entries[0].song.videos[0];
+    expect(tempo).toBe(0.98);
+    await library.add([{ ...entries[0], song: { ...entries[0].song, videos: [old as VideoLink] } }]);
+    expect((await library.song(entries[0].song.id))?.videos[0].tempo).toBe(1);
   });
   it('reads songs kept before there were scores', async () => {
     const { entries, text } = await make();

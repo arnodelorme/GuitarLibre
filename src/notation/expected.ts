@@ -22,10 +22,9 @@ type Lookup = Pick<alphaTab.midi.MidiTickLookup, 'masterBars' | 'getRelativeBeat
 /** How long a note that is left ringing is taken to sound, in ticks (4 quarter notes). */
 const LET_RING = 3840;
 
-/** Every note to play on one track, in the order of time, with repeats written out. */
-export function expectedNotes(track: alphaTab.model.Track, lookup: Lookup): ExpectedNote[] {
-  if (track.isPercussion) return [];
-  const played = new Map<number, { notes: alphaTab.model.Note[]; end: number; grace: boolean }>();
+/** One beat each time it is played, with the notes that are plucked on it. */
+function* playedBeats(track: alphaTab.model.Track, lookup: Lookup) {
+  if (track.isPercussion) return;
   for (const pass of lookup.masterBars) {
     for (const staff of track.staves) {
       for (const voice of staff.bars[pass.masterBar.index]?.voices ?? []) {
@@ -34,15 +33,22 @@ export function expectedNotes(track: alphaTab.model.Track, lookup: Lookup): Expe
           // Tied notes sound on without a new attack, and dead notes have no pitch.
           const notes = beat.notes.filter((note) => !note.isTieDestination && !note.isDead);
           if (!range || notes.length === 0) continue;
-          const tick = pass.start + range.startTick;
-          const together = played.get(tick) ?? { notes: [], end: tick, grace: false };
-          together.notes.push(...notes);
-          together.end = Math.max(together.end, ...notes.map((note) => tick + soundsFor(note, range.endTick - range.startTick)));
-          together.grace ||= beat.graceType !== 0;
-          played.set(tick, together);
+          yield { beat, notes, tick: pass.start + range.startTick, length: range.endTick - range.startTick };
         }
       }
     }
+  }
+}
+
+/** Every note to play on one track, in the order of time, with repeats written out. */
+export function expectedNotes(track: alphaTab.model.Track, lookup: Lookup): ExpectedNote[] {
+  const played = new Map<number, { notes: alphaTab.model.Note[]; end: number; grace: boolean }>();
+  for (const { beat, notes, tick, length } of playedBeats(track, lookup)) {
+    const together = played.get(tick) ?? { notes: [], end: tick, grace: false };
+    together.notes.push(...notes);
+    together.end = Math.max(together.end, ...notes.map((note) => tick + soundsFor(note, length)));
+    together.grace ||= beat.graceType !== 0;
+    played.set(tick, together);
   }
   let ringing = 0;
   return [...played.entries()]
@@ -61,6 +67,23 @@ export function expectedNotes(track: alphaTab.model.Track, lookup: Lookup): Expe
         crowded,
       };
     });
+}
+
+/** A note as it sounds, in seconds of the score at its written tempo. */
+export interface SoundingNote {
+  time: number;
+  end: number;
+  midi: number;
+}
+
+/** Everything that sounds on all the tracks but the drums, in no order, with repeats written out. */
+export function soundingNotes(tracks: readonly alphaTab.model.Track[], lookup: Lookup): SoundingNote[] {
+  const seconds = (tick: number) => lookup.tickToTime(tick, false) / 1000;
+  return tracks.flatMap((track) =>
+    [...playedBeats(track, lookup)].flatMap(({ notes, tick, length }) =>
+      notes.map((note) => ({ time: seconds(tick), end: seconds(tick + soundsFor(note, length)), midi: note.realValue })),
+    ),
+  );
 }
 
 function soundsFor(note: alphaTab.model.Note, duration: number): number {

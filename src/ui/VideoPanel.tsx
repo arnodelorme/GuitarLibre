@@ -1,9 +1,13 @@
 import { useState, type FormEvent, type RefCallback } from 'react';
 import type { Song } from '../storage/types';
+import type { VideoMatcher } from '../sync/matcher';
 import { normalizeOffset } from '../sync/timing';
 import { videoIdFromAddress } from '../sync/videoAddress';
 import type { VideoSession } from '../sync/videoSession';
+import { FindVideo } from './FindVideo';
 import { useWatched } from './hooks';
+import { LineUp } from './LineUp';
+import { withVideo, type SaveSong, type VideoSearch } from './useVideoSearch';
 
 export function VideoDock({ host, session }: { host: RefCallback<HTMLDivElement>; session: VideoSession | null }) {
   return (
@@ -28,12 +32,14 @@ function DockStatus({ session }: { session: VideoSession }) {
 
 interface Props {
   song: Song;
-  save(part: Partial<Omit<Song, 'id'>>): void;
+  save: SaveSong;
   /** The running video, or null when the tablature plays its own sounds. */
   session: VideoSession | null;
+  matcher: VideoMatcher;
+  finder: VideoSearch;
 }
 
-export function VideoPanel({ song, save, session }: Props) {
+export function VideoPanel({ song, save, session, matcher, finder }: Props) {
   const [address, setAddress] = useState('');
   const [problem, setProblem] = useState('');
 
@@ -46,13 +52,30 @@ export function VideoPanel({ song, save, session }: Props) {
     }
     setProblem('');
     setAddress('');
-    const known = song.videos.some((video) => video.videoId === videoId);
-    save({ videos: known ? song.videos : [...song.videos, { videoId, offset: 0 }], activeVideo: videoId });
+    save(withVideo(song.videos, videoId));
   };
+
+  const found = finder.saved?.videos ?? [];
+  const titleOf = (videoId: string) => found.find((video) => video.videoId === videoId)?.title;
+  const place = found.findIndex((video) => video.videoId === song.activeVideo);
 
   return (
     <>
       <h2>Play along with a video</h2>
+      {song.activeVideo && session && (
+        <LineUp
+          song={song}
+          session={session}
+          matcher={matcher}
+          next={found[place + 1] ?? null}
+          takeNext={(video) => {
+            matcher.expectNext();
+            finder.take(video, song.activeVideo);
+          }}
+          setTiming={(timing) => save({ videos: song.videos.map((video) => (video.videoId === song.activeVideo ? { ...video, ...timing, offset: normalizeOffset(timing.offset) } : video)) })}
+        />
+      )}
+      <FindVideo song={song} finder={finder} />
       <fieldset className="choices">
         <legend>Sound</legend>
         <label>
@@ -64,7 +87,7 @@ export function VideoPanel({ song, save, session }: Props) {
             <label>
               <input type="radio" name="sound" checked={song.activeVideo === video.videoId} onChange={() => save({ activeVideo: video.videoId })} />
               <span>
-                Video {index + 1} <small>{video.videoId}</small>
+                Video {index + 1} <small>{titleOf(video.videoId) ?? video.videoId}</small>
               </span>
             </label>
             <button
@@ -105,7 +128,7 @@ export function VideoPanel({ song, save, session }: Props) {
             {problem}
           </p>
         )}
-        <p className="hint">Paste the address of the video. YouTube is contacted only when you choose a video, and its own privacy rules then apply.</p>
+        <p className="hint">Paste the address of the video. YouTube is contacted only when you search or choose a video, and its own privacy rules then apply.</p>
       </form>
     </>
   );
@@ -160,8 +183,8 @@ function OffsetEditor({ song, save, session }: { song: Song; save: Props['save']
         Bar 1 starts now
       </button>
       <p className="hint">
-        Play the video and press “Bar 1 starts now” on the first beat of the tablature, then correct by tenths. The video leads, so a recording that is faster or
-        slower than the tablature drifts away from it.
+        Play the video and press “Bar 1 starts now” on the first beat of the tablature, then correct by tenths. The video leads. “Line up with the
+        tablature” above does it by itself, and also finds how fast the recording is.
       </p>
     </div>
   );

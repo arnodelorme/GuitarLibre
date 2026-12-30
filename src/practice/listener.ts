@@ -93,7 +93,7 @@ export class Listener {
   constructor(player: ScorePlayer, options: ListenerOptions, onRun: (run: Run) => void, onDelay: (seconds: number) => void) {
     this.player = player;
     this.options = options;
-    this.rules = { timing: options.timing, pitch: options.pitch, speed: player.state.get().speed };
+    this.rules = { timing: options.timing, pitch: options.pitch, speed: player.pace };
     this.onRun = onRun;
     this.onDelay = onDelay;
     this.unwatch = [
@@ -200,8 +200,8 @@ export class Listener {
   }
 
   private followPlayer() {
-    const { playing, speed } = this.player.state.get();
-    this.rules.speed = speed;
+    const { playing } = this.player.state.get();
+    this.rules.speed = this.player.pace;
     if (playing === this.playing) return;
     this.playing = playing;
     if (playing) {
@@ -264,7 +264,7 @@ export class Listener {
     const notes = this.player.notes.get().filter((note) => note.time >= from && note.time < to - 0.001);
     this.player.clearMarks(notes.flatMap((note) => note.ids));
     const judge = new Judge(notes, this.rules, (note, verdict) => this.color(note, verdict));
-    this.pass = { stretch, judge, from, to, last: from, speed: this.rules.speed };
+    this.pass = { stretch, judge, from, to, last: from, speed: this.player.state.get().speed };
     for (const { time, midi, soft } of this.early) {
       const before = this.timeline.findIn(stretch, this.meant(time));
       if (before !== null && before > from - 0.3) judge.hear({ time: before, midi, soft });

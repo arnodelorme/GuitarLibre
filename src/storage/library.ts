@@ -10,8 +10,12 @@ interface Schema extends DBSchema {
 
 const SETTINGS_KEY = 'main';
 
-/** Songs kept by an earlier version have no scores. */
-const complete = (song: Song): Song => ({ ...song, scores: song.scores ?? [] });
+/** Songs kept by an earlier version have no scores, and their videos no tempo. */
+const complete = (song: Song): Song => ({
+  ...song,
+  scores: song.scores ?? [],
+  videos: song.videos.map((video) => ({ ...video, tempo: video.tempo ?? 1 })),
+});
 
 /** The song library, kept in the browser with IndexedDB. */
 export class Library {

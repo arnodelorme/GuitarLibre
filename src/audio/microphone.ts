@@ -40,6 +40,17 @@ async function openStream(deviceId: string): Promise<MediaStream> {
   }
 }
 
+/** The sound of an input, as raw as the browser gives it. Throws a MicrophoneError. */
+export async function openInput(deviceId: string): Promise<MediaStream> {
+  try {
+    return await openStream(deviceId);
+  } catch (error) {
+    if (error instanceof MicrophoneError) throw error;
+    console.error(error);
+    throw explain(error);
+  }
+}
+
 export interface MicrophoneEvents {
   onReport(report: Report): void;
   /** The input was unplugged, or the browser took it back. */

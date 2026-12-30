@@ -20,7 +20,8 @@ There is no account, no advertisement and no tracking. Your files stay on your d
 - **Plays** every instrument. Each track can be shown, muted, played alone or made louder.
 - **Helps you practice**: speed from 25% to 150%, loop on the bars you choose, metronome, count-in, full screen.
 - **Listens to your guitar**, through a microphone or an audio interface: a tuner, a color on each single note (right, wrong, early, late or missed), a score, and a mode that waits for each note.
-- **Plays along with YouTube**: add a video by its address and say when bar 1 starts. The video leads and the tablature follows.
+- **Finds a video of the song on YouTube** and plays along with it. The video leads and the tablature follows.
+- **Lines up the video by itself**: it listens, finds where bar 1 starts and how fast the recording is, and says so when the notes do not match.
 - **Remembers** your songs, with their videos, track, speed and last position. Search, favorites, backup and restore.
 - **Works** on a computer, a tablet or a phone, in a light or a dark theme.
 
@@ -38,7 +39,15 @@ If nothing is found, try fewer words: only the name of the song, without the art
 
 Drop a file in the large box of the library page, or press the box to choose one. **Import a file** does the same from any page, and you can drop a file anywhere. To loop bars, drag over them in the music, or type the first and last bar at the bottom.
 
-To play along with a video, open **Video**, paste its address and press **Add**. Start the video, press **Bar 1 starts now** on the first beat of the tablature, and correct by tenths of a second.
+## Play along with a video
+
+1. Open **Video** and press **Find a video**. The first result is taken, and you can choose another. You can also paste the address of a video.
+2. Press **Line up with the tablature**. The page plays the video and compares its notes with the tablature, which takes about half a minute of music.
+   - In Chrome or Edge on a computer, the browser asks to share this tab: choose this tab and keep its sound on.
+   - In other browsers and on a phone, the microphone listens: turn the speakers on and take off your headphones.
+3. If the notes do not match, the page says so and offers the next video. Small differences are accepted, and another song on the same chords can be taken for the right one.
+
+You can always set the start by hand: press **Bar 1 starts now** on the first beat of the tablature, and correct by tenths of a second. How it works and how often it is wrong: [docs/video-search.md](docs/video-search.md).
 
 ## Play with your guitar
 
@@ -57,7 +66,11 @@ Green is right, red is wrong, orange is early or late, gray is missed or not sur
 
 Your songs are kept by your browser, on your device only. **Clearing the browser's data deletes them**, and some browsers do it by themselves when a site is not visited for a while. Save a backup from the library page from time to time. The backup holds your files too, and moves your songs to another device.
 
-Nothing you import is sent anywhere. The sound of the microphone is analyzed on your device, and is never recorded or sent. YouTube is contacted only when you choose a video for a song, or open a song that uses one. Its own privacy rules then apply. The same goes for GProTab, which gets the words you search when you open it.
+Nothing you import is sent anywhere. The sound of the microphone is analyzed on your device, and is never recorded or sent. The sound of a video is only turned into the strength of each note name, on your device, and is never recorded or sent. YouTube is contacted only when you search or choose a video for a song, or open a song that uses one. The words you search are sent to it. Its [terms](https://www.youtube.com/t/terms) and the [Google Privacy Policy](https://policies.google.com/privacy) then apply. GProTab gets the words you search when you open it, and its own privacy rules apply.
+
+## Host a copy
+
+The build is a folder of plain files (`npm run build`, then `dist`). To search videos inside the page, make your own key for the YouTube Data API v3 at Google, limit it to the address of your site and to that API, and give it to the build in `VITE_YOUTUBE_KEY`. **Never commit a key.** Without one, the search opens YouTube in a new tab, and a visitor may enter a key of their own.
 
 ## Software license and music copyright
 
@@ -72,7 +85,7 @@ GuitarLibre is built on [alphaTab](https://alphatab.net) (MPL 2.0), the Bravura 
 
 ## Known limits
 
-- The video and the tablature run at the same tempo. A recording that is faster, slower or uneven drifts away from the tablature. Linking single bars to the video is planned.
+- The tempo of a video is one number for the whole song. A recording that speeds up and slows down drifts away from the tablature. Linking single bars to the video is planned.
 - With a video, the metronome, the count-in and the mixing of tracks are off, since the sound comes from the video. The speeds are the ones YouTube offers.
 - The note detection was measured on synthetic strings, not yet on recordings of real guitars. Chords are not judged, and notes over strings that still ring often stay gray.
 - Mute, solo and track volumes are not kept after you leave the song.

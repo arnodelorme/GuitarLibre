@@ -9,27 +9,52 @@ export interface VideoState {
   rates: number[];
 }
 
+/** Where bar 1 is in the video, and how fast the recording is. See timing.ts. */
+export interface Timing {
+  offset: number;
+  tempo: number;
+}
+
+/** Told while the video is only listened to. */
+export interface Audience {
+  onTime(videoSeconds: number): void;
+  /** The video was paused, or came to its end. */
+  onStop(ended: boolean): void;
+}
+
 /** Joins one video and the tablature: the video leads, the tablature follows. */
 export class VideoSession {
   readonly state = new Watched<VideoState>({ status: 'loading', message: '', rates: [1] });
+  readonly videoId: string;
   private readonly video: YouTubeVideo;
   private readonly player: ScorePlayer;
-  private offset: number;
+  private timing: Timing;
+  /** While somebody listens to the video, the tablature stands still. */
+  private audience: Audience | null = null;
+  private speed = 1;
 
-  constructor(host: HTMLElement, player: ScorePlayer, videoId: string, offset: number) {
+  constructor(host: HTMLElement, player: ScorePlayer, videoId: string, timing: Timing) {
     this.player = player;
-    this.offset = offset;
+    this.videoId = videoId;
+    this.timing = timing;
+    player.videoTempo = timing.tempo;
     this.video = new YouTubeVideo(host, videoId, {
       onReady: (rates) => {
-        this.state.set({ status: 'ready', message: '', rates });
         this.lead(rates);
+        this.state.set({ status: 'ready', message: '', rates });
       },
       onPlay: () => player.play(),
-      onPause: () => player.pause(),
+      onPause: () => {
+        player.pause();
+        this.audience?.onStop(this.video.duration > 0 && this.video.time > this.video.duration - 1);
+      },
       onRate: (rate) => {
         if (rate !== player.state.get().speed) player.setSpeed(rate);
       },
-      onTime: (seconds) => player.clockTime(videoToScore(seconds, this.offset)),
+      onTime: (seconds) => {
+        if (this.audience) this.audience.onTime(seconds);
+        else player.clockTime(this.toScore(seconds));
+      },
       onError: (message) => {
         this.state.set({ status: 'error', message, rates: [1] });
         player.followSynth();
@@ -37,12 +62,20 @@ export class VideoSession {
     });
   }
 
+  private toScore(videoSeconds: number): number {
+    return videoToScore(videoSeconds, this.timing.offset, this.timing.tempo);
+  }
+
+  private toVideo(scoreSeconds: number): number {
+    return scoreToVideo(scoreSeconds, this.timing.offset, this.timing.tempo);
+  }
+
   private lead(rates: number[]) {
     const { video } = this;
-    const offset = () => this.offset;
+    const toScore = () => this.toScore(video.duration);
     this.player.followClock({
       get duration() {
-        return videoToScore(video.duration, offset());
+        return toScore();
       },
       get rate() {
         return video.rate;
@@ -56,7 +89,9 @@ export class VideoSession {
       set volume(value) {
         video.volume = value;
       },
-      seek: (seconds) => video.seek(scoreToVideo(seconds, offset())),
+      seek: (seconds) => {
+        if (!this.audience) video.seek(this.toVideo(seconds));
+      },
       play: () => video.play(),
       pause: () => video.pause(),
     });
@@ -66,16 +101,39 @@ export class VideoSession {
 
   /** The first play of the video starts where the tablature is. */
   private cue() {
-    this.video.seek(scoreToVideo(this.player.position.get().time, this.offset));
+    this.video.seek(this.toVideo(this.player.position.get().time));
   }
 
   /** Once the video was started it stays where it is, and the tablature moves. */
-  setOffset(offset: number) {
-    if (offset === this.offset) return;
-    this.offset = offset;
-    if (this.state.get().status !== 'ready') return;
+  setTiming({ offset, tempo }: Timing) {
+    if (offset === this.timing.offset && tempo === this.timing.tempo) return;
+    this.timing = { offset, tempo };
+    this.player.videoTempo = tempo;
+    if (this.state.get().status !== 'ready' || this.audience) return;
     if (!this.video.started) this.cue();
-    else this.player.clockTime(videoToScore(this.video.time, offset));
+    else this.player.clockTime(this.toScore(this.video.time));
+  }
+
+  /** Plays the video from its start at its own speed, to be listened to. */
+  startListening(audience: Audience) {
+    this.speed = this.player.state.get().speed;
+    this.player.setSpeed(1);
+    this.audience = audience;
+    this.video.seek(0);
+    this.video.play();
+  }
+
+  /** Stops the video and goes to bar 1, with the new timing if one was found. */
+  stopListening(found: Timing | null) {
+    if (!this.audience) return;
+    this.audience = null;
+    if (found) this.setTiming(found);
+    if (this.state.get().status !== 'ready') return;
+    this.video.pause();
+    this.player.pause();
+    this.player.setSpeed(this.speed);
+    this.player.rewind();
+    this.cue();
   }
 
   get videoTime(): number {
@@ -83,7 +141,9 @@ export class VideoSession {
   }
 
   close() {
+    this.audience = null;
     this.video.close();
+    this.player.videoTempo = 1;
     this.player.followSynth();
   }
 }
