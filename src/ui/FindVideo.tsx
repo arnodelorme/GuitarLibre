@@ -1,44 +1,26 @@
 import { useState, type FormEvent } from 'react';
-import { cleanWords, SearchError, searchVideos, siteKey, thumbnailOf, youTubeResults, type FoundVideo } from '../providers/videoSearch';
-import { ownKey, savedSearch, saveOwnKey, saveSearch } from '../storage/searches';
+import { cleanWords, siteKey, thumbnailOf, youTubeResults } from '../providers/videoSearch';
+import { ownKey, saveOwnKey } from '../storage/searches';
 import type { Song } from '../storage/types';
 import { Icon } from './icons';
+import type { VideoSearch } from './useVideoSearch';
 import { lengthOf } from './words';
 
 interface Props {
   song: Song;
-  /** Puts a video of the results in the page. */
-  take(video: FoundVideo): void;
+  finder: VideoSearch;
 }
 
 /** Finds videos of the song on YouTube, from its title and artist. */
-export function FindVideo({ song, take }: Props) {
-  const [saved, setSaved] = useState(() => savedSearch(song.id));
-  const [words, setWords] = useState(() => saved?.words ?? cleanWords(`${song.artist} ${song.title}`));
+export function FindVideo({ song, finder }: Props) {
+  const { words, setWords, saved, searching, error, take } = finder;
   const [own, setOwn] = useState(ownKey);
-  const [searching, setSearching] = useState(false);
-  const [error, setError] = useState<SearchError | null>(null);
   const key = own || siteKey();
   const wanted = cleanWords(words);
 
-  const search = async (event: FormEvent) => {
+  const search = (event: FormEvent) => {
     event.preventDefault();
-    if (!wanted || searching) return;
-    setError(null);
-    // The same words are not asked twice: the searches of a day are counted.
-    if (saved?.words === wanted && saved.videos.length > 0) return take(saved.videos[0]);
-    setSearching(true);
-    try {
-      const found = { words: wanted, at: Date.now(), videos: await searchVideos(wanted, key) };
-      saveSearch(song.id, found);
-      setSaved(found);
-      if (found.videos.length > 0) take(found.videos[0]);
-    } catch (problem) {
-      if (!(problem instanceof SearchError)) throw problem;
-      setError(problem);
-    } finally {
-      setSearching(false);
-    }
+    void finder.search(key);
   };
 
   const outside = (
@@ -49,7 +31,7 @@ export function FindVideo({ song, take }: Props) {
 
   return (
     <section className="stack find-video" aria-label="Find a video">
-      <form className="stack" onSubmit={(event) => void search(event)}>
+      <form className="stack" onSubmit={search}>
         <label htmlFor="video-words">Song to find on YouTube</label>
         <input id="video-words" type="text" autoComplete="off" value={words} onChange={(event) => setWords(event.target.value)} />
         {key && (
@@ -66,11 +48,11 @@ export function FindVideo({ song, take }: Props) {
       {(!key || error) && outside}
       {!key && <p className="hint">YouTube opens in a new tab. Copy the address of the video you like, and paste it below.</p>}
 
-      {saved && !error && (
+      {saved && (
         <div className="stack">
           <p className="hint" role="status">
             {saved.videos.length > 0
-              ? `Results from YouTube for “${saved.words}”. The first one is taken. Press another to change.`
+              ? `Results from YouTube for “${saved.words}”. The one in use is marked. Press another to change.`
               : `YouTube found nothing for “${saved.words}”. Try fewer words.`}
           </p>
           <ul className="found" data-testid="found">

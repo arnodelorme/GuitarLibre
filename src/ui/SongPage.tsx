@@ -15,6 +15,7 @@ import { Mixer } from './Mixer';
 import { listenerOptions } from './listening';
 import { Transport } from './Transport';
 import { useShortcuts } from './useShortcuts';
+import { useVideoSearch, type SaveSong, type VideoSearch } from './useVideoSearch';
 import { VideoDock, VideoPanel } from './VideoPanel';
 
 type Loaded = { song: Song; bytes: Uint8Array } | { failure: string } | null;
@@ -81,9 +82,13 @@ function Player({ initialSong, bytes }: { initialSong: Song; bytes: Uint8Array }
   // Read once, when the player is made. Later changes go through setLook.
   const [first] = useState({ shade, settings });
 
-  const save = useCallback(
-    (part: Partial<Omit<Song, 'id'>>) => {
-      setSong((current) => ({ ...current, ...part }));
+  // The song with every change made so far, also those that are not drawn yet.
+  const latest = useRef(initialSong);
+  const save = useCallback<SaveSong>(
+    (change) => {
+      const part = typeof change === 'function' ? change(latest.current) : change;
+      latest.current = { ...latest.current, ...part };
+      setSong(latest.current);
       store.update(initialSong.id, part).catch((error: unknown) => {
         console.error(error);
         notify('This change could not be saved in the browser.', 'error');
@@ -166,8 +171,8 @@ function Player({ initialSong, bytes }: { initialSong: Song; bytes: Uint8Array }
 
   const keepTiming = useRef<(videoId: string, timing: Timing) => void>(() => undefined);
   useEffect(() => {
-    keepTiming.current = (videoId, timing) => save({ videos: song.videos.map((video) => (video.videoId === videoId ? { ...video, ...timing } : video)) });
-  }, [save, song.videos]);
+    keepTiming.current = (videoId, timing) => save((now) => ({ videos: now.videos.map((video) => (video.videoId === videoId ? { ...video, ...timing } : video)) }));
+  }, [save]);
   useEffect(() => {
     if (!player) return;
     const made = new VideoMatcher(player, listenerOptions(first.settings), (videoId, timing) => keepTiming.current(videoId, timing));
@@ -185,6 +190,7 @@ function Player({ initialSong, bytes }: { initialSong: Song; bytes: Uint8Array }
     document.title = `${song.title} · GuitarLibre`;
   }, [song.title]);
 
+  const finder = useVideoSearch(song, save, matcher);
   const active = song.videos.find((video) => video.videoId === song.activeVideo) ?? null;
 
   return (
@@ -214,10 +220,10 @@ function Player({ initialSong, bytes }: { initialSong: Song; bytes: Uint8Array }
         {player && <Progress player={player} />}
       </div>
 
-      {player && matcher && active && <VideoHost key={active.videoId} player={player} matcher={matcher} link={active} song={song} save={save} panel={panel} />}
+      {player && matcher && active && <VideoHost key={active.videoId} player={player} matcher={matcher} link={active} song={song} save={save} finder={finder} panel={panel} />}
       {player && matcher && !active && panel === 'video' && (
         <aside className="panel" aria-label="Video">
-          <VideoPanel song={song} save={save} session={null} matcher={matcher} />
+          <VideoPanel song={song} save={save} session={null} matcher={matcher} finder={finder} />
         </aside>
       )}
       {player && panel === 'tracks' && (
@@ -299,12 +305,13 @@ interface VideoHostProps {
   matcher: VideoMatcher;
   link: VideoLink;
   song: Song;
-  save(part: Partial<Omit<Song, 'id'>>): void;
+  save: SaveSong;
+  finder: VideoSearch;
   panel: PanelName | null;
 }
 
 /** Keeps the video in view for as long as it leads, whichever panel is open. */
-function VideoHost({ player, matcher, link, song, save, panel }: VideoHostProps) {
+function VideoHost({ player, matcher, link, song, save, finder, panel }: VideoHostProps) {
   const [session, setSession] = useState<VideoSession | null>(null);
   const timing = useRef<Timing>(link);
 
@@ -333,7 +340,7 @@ function VideoHost({ player, matcher, link, song, save, panel }: VideoHostProps)
       <VideoDock host={attach} session={session} />
       {panel === 'video' && (
         <aside className="panel" aria-label="Video">
-          <VideoPanel song={song} save={save} session={session} matcher={matcher} />
+          <VideoPanel song={song} save={save} session={session} matcher={matcher} finder={finder} />
         </aside>
       )}
     </>

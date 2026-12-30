@@ -1,7 +1,5 @@
 import { useState, type FormEvent, type RefCallback } from 'react';
-import type { FoundVideo } from '../providers/videoSearch';
-import { savedSearch } from '../storage/searches';
-import type { Song, VideoLink } from '../storage/types';
+import type { Song } from '../storage/types';
 import type { VideoMatcher } from '../sync/matcher';
 import { normalizeOffset } from '../sync/timing';
 import { videoIdFromAddress } from '../sync/videoAddress';
@@ -9,6 +7,7 @@ import type { VideoSession } from '../sync/videoSession';
 import { FindVideo } from './FindVideo';
 import { useWatched } from './hooks';
 import { LineUp } from './LineUp';
+import { withVideo, type SaveSong, type VideoSearch } from './useVideoSearch';
 
 export function VideoDock({ host, session }: { host: RefCallback<HTMLDivElement>; session: VideoSession | null }) {
   return (
@@ -33,13 +32,14 @@ function DockStatus({ session }: { session: VideoSession }) {
 
 interface Props {
   song: Song;
-  save(part: Partial<Omit<Song, 'id'>>): void;
+  save: SaveSong;
   /** The running video, or null when the tablature plays its own sounds. */
   session: VideoSession | null;
   matcher: VideoMatcher;
+  finder: VideoSearch;
 }
 
-export function VideoPanel({ song, save, session, matcher }: Props) {
+export function VideoPanel({ song, save, session, matcher, finder }: Props) {
   const [address, setAddress] = useState('');
   const [problem, setProblem] = useState('');
 
@@ -55,18 +55,8 @@ export function VideoPanel({ song, save, session, matcher }: Props) {
     save(withVideo(song.videos, videoId));
   };
 
-  const found = savedSearch(song.id)?.videos ?? [];
+  const found = finder.saved?.videos ?? [];
   const titleOf = (videoId: string) => found.find((video) => video.videoId === videoId)?.title;
-  /** A result that was only looked at makes room for the next one. One that was lined up stays. */
-  const take = ({ videoId }: FoundVideo, rejected: string | null = null) => {
-    const untouched = ({ videoId: id, offset, tempo }: VideoLink) => found.some((video) => video.videoId === id) && offset === 0 && tempo === 1;
-    save(
-      withVideo(
-        song.videos.filter((video) => video.videoId === videoId || (video.videoId !== rejected && !untouched(video))),
-        videoId,
-      ),
-    );
-  };
   const place = found.findIndex((video) => video.videoId === song.activeVideo);
 
   return (
@@ -80,12 +70,12 @@ export function VideoPanel({ song, save, session, matcher }: Props) {
           next={found[place + 1] ?? null}
           takeNext={(video) => {
             matcher.expectNext();
-            take(video, song.activeVideo);
+            finder.take(video, song.activeVideo);
           }}
           setTiming={(timing) => save({ videos: song.videos.map((video) => (video.videoId === song.activeVideo ? { ...video, ...timing, offset: normalizeOffset(timing.offset) } : video)) })}
         />
       )}
-      <FindVideo song={song} take={(video) => take(video)} />
+      <FindVideo song={song} finder={finder} />
       <fieldset className="choices">
         <legend>Sound</legend>
         <label>
@@ -142,11 +132,6 @@ export function VideoPanel({ song, save, session, matcher }: Props) {
       </form>
     </>
   );
-}
-
-function withVideo(videos: VideoLink[], videoId: string): Pick<Song, 'videos' | 'activeVideo'> {
-  const known = videos.some((video) => video.videoId === videoId);
-  return { videos: known ? videos : [...videos, { videoId, offset: 0, tempo: 1 }], activeVideo: videoId };
 }
 
 function OffsetEditor({ song, save, session }: { song: Song; save: Props['save']; session: VideoSession }) {

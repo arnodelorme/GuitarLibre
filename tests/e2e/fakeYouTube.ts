@@ -61,7 +61,8 @@ const SCRIPT = `
 })();`;
 
 /** What the search service answers: an HTTP status and a body, or null when it cannot be reached. */
-export type Answer = (url: URL) => { status: number; body: unknown } | null;
+export type Answer = (url: URL) => Reply | Promise<Reply>;
+type Reply = { status: number; body: unknown } | null;
 
 const PICTURE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkqPhfDwAEhgGAjR9awgAAAABJRU5ErkJggg==', 'base64');
 
@@ -70,14 +71,14 @@ export async function goOffline(page: Page, youtube: 'works' | 'blocked' = 'work
   const asked: string[] = [];
   await page.route(
     (url) => url.hostname !== 'localhost',
-    (route) => {
+    async (route) => {
       const url = new URL(route.request().url());
       asked.push(url.href);
       if (youtube === 'works' && url.href === 'https://www.youtube.com/iframe_api') {
         return route.fulfill({ contentType: 'text/javascript', body: SCRIPT });
       }
       if (url.hostname === 'i.ytimg.com') return route.fulfill({ contentType: 'image/png', body: PICTURE });
-      const answer = url.hostname === 'www.googleapis.com' ? search(url) : null;
+      const answer = url.hostname === 'www.googleapis.com' ? await search(url) : null;
       if (answer) return route.fulfill({ status: answer.status, headers: { 'access-control-allow-origin': '*' }, json: answer.body });
       return route.abort();
     },

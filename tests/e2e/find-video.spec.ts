@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { goOffline, type Answer } from './fakeYouTube';
-import { openDemo } from './helpers';
+import { drawn, openDemo } from './helpers';
 
 const KEY = 'a-key-made-for-the-tests';
 const RESULTS = [
@@ -38,6 +38,24 @@ async function giveKey(page: Page) {
   await page.getByRole('button', { name: 'Keep' }).click();
 }
 
+/** The songs and settings as they are written in the browser. */
+const library = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<string>((resolve) => {
+        const open = indexedDB.open('guitarlibre');
+        open.onsuccess = () => {
+          const all = open.result.transaction(['songs', 'settings']);
+          const songs = all.objectStore('songs').getAll();
+          const settings = all.objectStore('settings').getAll();
+          all.oncomplete = () => resolve(JSON.stringify([songs.result, settings.result]));
+        };
+      }),
+  );
+
+/** A reload that comes a few milliseconds after a change can come before it is written. */
+const written = (page: Page, activeVideo: string) => expect.poll(() => library(page)).toContain(`"activeVideo":"${activeVideo}"`);
+
 const searches = (asked: string[]) => asked.filter((address) => address.includes('/youtube/v3/search'));
 
 test('finds videos from the title and the artist, takes the first, and lets the visitor take another', async ({ page }) => {
@@ -68,6 +86,7 @@ test('finds videos from the title and the artist, takes the first, and lets the 
   await expect(page.locator('.choice'), 'a video only looked at makes room').toHaveCount(1);
 
   // Opened again, the song keeps its video and its results without a new search.
+  await written(page, 'SECONDVIDEO');
   await page.reload();
   await expect(page.getByTestId('video')).toHaveText('video SECONDVIDEO');
   await page.getByRole('button', { name: 'Video', exact: true }).click();
@@ -82,20 +101,97 @@ test('finds videos from the title and the artist, takes the first, and lets the 
   expect(searches(asked)).toHaveLength(2);
 
   // The key is kept apart from the library.
-  const kept = await page.evaluate(
-    () =>
-      new Promise<string>((resolve) => {
-        const open = indexedDB.open('guitarlibre');
-        open.onsuccess = () => {
-          const all = open.result.transaction(['songs', 'settings']);
-          const songs = all.objectStore('songs').getAll();
-          const settings = all.objectStore('settings').getAll();
-          all.oncomplete = () => resolve(JSON.stringify([songs.result, settings.result]));
-        };
-      }),
-  );
+  const kept = await library(page);
   expect(kept).toContain('FIRSTVIDEO1');
   expect(kept).not.toContain(KEY);
+});
+
+/** A search that is answered only when the test says so. */
+function slowAnswer() {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  const answer: Answer = async (url) => {
+    await held;
+    return answerWith(RESULTS)(url);
+  };
+  return { answer, release };
+}
+
+async function addVideo(page: Page, id: string, bar1: string) {
+  await page.getByLabel('Add a YouTube video').fill(`https://youtu.be/${id}`);
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByTestId('video')).toHaveText(`video ${id}`);
+  await setBar1(page, bar1);
+}
+
+async function setBar1(page: Page, seconds: string) {
+  const field = page.getByLabel('Bar 1 starts in the video at');
+  await field.fill(seconds);
+  await field.press('Enter');
+  await expect(field).toHaveValue(seconds);
+}
+
+test('keeps a video that was added while a slow search was running', async ({ page }) => {
+  const { answer, release } = slowAnswer();
+  const asked = await goOffline(page, 'works', answer);
+  await openVideoPanel(page);
+  await giveKey(page);
+  await page.getByRole('button', { name: 'Find a video' }).click();
+  await addVideo(page, 'MINEMINE001', '12.50');
+  await expect(page.getByRole('button', { name: 'Searching…' }), 'the search goes on').toBeDisabled();
+  release();
+  const results = page.getByTestId('found').getByRole('button');
+  await expect(results).toHaveCount(2);
+  await expect(page.getByTestId('video')).toHaveText('video MINEMINE001');
+  await expect(page.getByLabel('Bar 1 starts in the video at')).toHaveValue('12.50');
+
+  // A result can still be taken, and the added video stays with its timing.
+  await results.nth(0).click();
+  await expect(page.getByTestId('video')).toHaveText('video FIRSTVIDEO1');
+  await written(page, 'FIRSTVIDEO1');
+  await page.reload();
+  await page.getByRole('button', { name: 'Video', exact: true }).click();
+  await page.getByRole('radio', { name: /MINEMINE001/ }).check();
+  await expect(page.getByLabel('Bar 1 starts in the video at')).toHaveValue('12.50');
+  expect(searches(asked)).toHaveLength(1);
+});
+
+test('keeps a correction that was made while a slow search was running', async ({ page }) => {
+  const { answer, release } = slowAnswer();
+  await goOffline(page, 'works', answer);
+  await openVideoPanel(page);
+  await giveKey(page);
+  await addVideo(page, 'MINEMINE001', '3.00');
+  await page.getByRole('button', { name: 'Find a video' }).click();
+  await setBar1(page, '7.25');
+  release();
+  await expect(page.getByTestId('found').getByRole('button')).toHaveCount(2);
+  await expect(page.getByTestId('video')).toHaveText('video MINEMINE001');
+  await expect(page.getByLabel('Bar 1 starts in the video at')).toHaveValue('7.25');
+});
+
+test('a search that ends after the song was left and opened again changes nothing', async ({ page }) => {
+  const { answer, release } = slowAnswer();
+  await goOffline(page, 'works', answer);
+  await openVideoPanel(page);
+  await giveKey(page);
+  await page.getByRole('button', { name: 'Find a video' }).click();
+  await expect(page.getByRole('button', { name: 'Searching…' })).toBeVisible();
+  const address = page.url();
+  await page.getByRole('link', { name: 'Back to the library' }).click();
+  await expect(page.getByTestId('viewport')).toHaveCount(0);
+  await page.evaluate((to) => location.assign(to), address);
+  await drawn(page);
+  await page.getByRole('button', { name: 'Video', exact: true }).click();
+  await addVideo(page, 'MINEMINE001', '12.50');
+  await expect.poll(() => library(page)).toContain('"offset":12.5');
+  release();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('guitarlibre.searches'))).toContain('FIRSTVIDEO1');
+  await page.reload();
+  await expect(page.getByTestId('video')).toHaveText('video MINEMINE001');
+  await page.getByRole('button', { name: 'Video', exact: true }).click();
+  await expect(page.getByLabel('Bar 1 starts in the video at')).toHaveValue('12.50');
+  await expect(page.getByTestId('found').getByRole('button'), 'the results are there at the next opening').toHaveCount(2);
 });
 
 for (const [name, answer, message] of [
