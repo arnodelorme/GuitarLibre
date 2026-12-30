@@ -5,6 +5,7 @@ import { useWatched } from './hooks';
 import { Icon } from './icons';
 import { SPEEDS, VIDEO_SPEEDS } from './speeds';
 import { toggleFullScreen } from './useShortcuts';
+import { WordStrip } from './WordStrip';
 
 function clock(seconds: number): string {
   const whole = Math.max(0, Math.floor(seconds));
@@ -12,13 +13,15 @@ function clock(seconds: number): string {
 }
 
 export function Transport({ player }: { player: ScorePlayer }) {
-  const { changeSettings } = useApp();
+  const { settings, changeSettings } = useApp();
+  const hasWords = (useWatched(player.words)?.lines.length ?? 0) > 0;
   const { ready, playing, speed, loop, bars, metronome, countIn, volume, source, tempo } = useWatched(player.state);
   const video = source === 'video';
   const speeds = video ? VIDEO_SPEEDS : SPEEDS;
 
   return (
     <div className="transport" role="region" aria-label="Playback">
+      {hasWords && settings.showWords && <WordStrip player={player} />}
       <SeekBar player={player} />
       <div className="controls">
         <div className="group main">
@@ -81,6 +84,17 @@ export function Transport({ player }: { player: ScorePlayer }) {
           >
             <Icon name="count" />
           </button>
+          {hasWords && (
+            <button
+              className={`icon-button ${settings.showWords ? 'on' : ''}`}
+              aria-pressed={settings.showWords}
+              aria-label="Words of the song"
+              title={settings.showWords ? 'Hide the words of the song' : 'Show the words of the song'}
+              onClick={() => changeSettings({ showWords: !settings.showWords })}
+            >
+              <Icon name="words" />
+            </button>
+          )}
           {document.fullscreenEnabled && (
             <button className="icon-button" aria-label="Full screen" title="Full screen (F)" onClick={toggleFullScreen}>
               <Icon name="full" />

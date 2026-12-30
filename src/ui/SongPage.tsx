@@ -238,7 +238,7 @@ function Player({ initialSong, bytes }: { initialSong: Song; bytes: Uint8Array }
       )}
       {panel === 'details' && (
         <aside className="panel" aria-label="Details">
-          <DetailsPanel song={song} save={save} />
+          <DetailsPanel song={song} save={save} player={player} />
         </aside>
       )}
 

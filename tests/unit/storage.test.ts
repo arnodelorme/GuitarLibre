@@ -116,6 +116,15 @@ describe('backup', () => {
     delete older.settings.searchStepsSeen;
     expect((await readBackup(JSON.stringify(older))).settings).toEqual(settings);
   });
+  it('keeps that the words are hidden, and shows them after an older backup', async () => {
+    const text = await writeBackup({ entries: [], settings: { ...settings, showWords: false } }, new Date(0)).text();
+    expect((await readBackup(text)).settings.showWords).toBe(false);
+    const older = JSON.parse(text);
+    delete older.settings.showWords;
+    expect((await readBackup(JSON.stringify(older))).settings).toEqual(settings);
+    await library.saveSettings(older.settings);
+    expect((await library.settings()).showWords).toBe(true);
+  });
   it('drops unknown fields and wrong settings', async () => {
     const data = JSON.parse((await make()).text);
     data.songs[0].song.extra = 'x';

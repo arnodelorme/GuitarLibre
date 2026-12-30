@@ -171,6 +171,12 @@ footer { color: var(--muted); font-size: 0.87rem; display: grid; gap: 6px; }
 .offset input { text-align: center; padding: 0 4px; }
 
 .transport { grid-area: transport; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+.words { padding: 7px 16px 5px; text-align: center; overflow-wrap: anywhere; }
+/* The height never changes, so the music above does not move with each line. */
+.words p { display: flex; justify-content: center; align-items: flex-end; line-height: 1.3; height: 1.3em; }
+.words span { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
+.words .now { color: var(--accent); font-size: 1.4rem; font-weight: 700; }
+.words .next { color: var(--muted); font-size: 1.05rem; }
 .seek { display: block; width: 100%; margin: 0; height: 16px; appearance: none; background: none; cursor: pointer; }
 .seek::-webkit-slider-runnable-track { height: 5px; background: linear-gradient(to right, var(--accent) var(--done), var(--line) var(--done)); }
 .seek::-moz-range-track { height: 5px; background: var(--line); }
@@ -216,6 +222,10 @@ input.bar-input { width: 46px; text-align: center; padding: 0 2px; }
   .tabs .button span { display: none; }
   .surface { padding: 4px 2px 30vh; }
   .controls { justify-content: center; gap: 6px 14px; padding: 2px 8px 8px; }
+  .words { padding: 5px 10px 3px; }
+  .words .now { font-size: 1.15rem; height: 2.6em; }
+  .words .now span { -webkit-line-clamp: 2; }
+  .words .next { font-size: 0.93rem; }
   .volume { display: none; }
   .tempo { display: none; }
   .filters input, .find-form input { flex: 1 1 100%; }
