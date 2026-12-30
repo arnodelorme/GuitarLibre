@@ -39,9 +39,11 @@ The offset is the video time at which bar 1 starts:
 
     score time = (video time − offset) × tempo
 
-The tempo is the number of seconds of the score that pass in one second of the video. It is 1 until the automatic line-up measures it. Points that link single bars to the video do not exist: a recording that speeds up and slows down drifts away from the tablature.
+The tempo is the number of seconds of the score that pass in one second of the video. It is 1 until the automatic line-up measures it.
 
-`VideoMatcher` (`src/sync/matcher.ts`) finds both numbers by listening to the video. While it listens, the tablature stands still. How it works is in [video-search.md](video-search.md).
+A recording speeds up and slows down, so a video also has points: places of the tablature that were heard at a known time. Between two points the time runs straight, and the tempo only counts after the last one. The points are counted from bar 1, so a correction of the offset moves them all.
+
+`VideoMatcher` (`src/sync/matcher.ts`) finds the offset and the tempo by listening to the video. While it listens, the tablature stands still. Then it goes on listening while the video leads, and adds the points. How it works is in [video-search.md](video-search.md).
 
 When a video fails, for any reason, a message says why and the synthesizer takes over.
 
@@ -57,7 +59,7 @@ IndexedDB, database `guitarlibre`, version 1:
 - `files`: the bytes of each file, so that the list stays quick;
 - `settings`: one record.
 
-Songs kept before there were scores get an empty list when they are read, and videos kept before there was a tempo get 1, so the version stays 1.
+Songs kept before there were scores get an empty list when they are read, and videos kept by an earlier version get the fields they lack (`completeVideo` in `src/storage/validate.ts`), so the version stays 1. A video that already had a start or a tempo counts as lined up.
 
 The results of the video searches (29 days at most) and the visitor's own YouTube key are in `localStorage` (`src/storage/searches.ts`), because they must never go into a backup.
 
