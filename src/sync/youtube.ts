@@ -143,7 +143,7 @@ export class YouTubeVideo {
           let turn = 0;
           this.timer = setInterval(() => {
             turn += 1;
-            if (this.isPlaying || turn % IDLE_EVERY === 0) this.tick();
+            if (this.playing || turn % IDLE_EVERY === 0) this.tick();
           }, PLAYING_INTERVAL_MS);
         },
         onStateChange: (event) => {
@@ -173,14 +173,14 @@ export class YouTubeVideo {
 
   private tick() {
     if (!this.player || this.pendingSeek !== null) return;
-    const playing = this.isPlaying;
+    const playing = this.playing;
     const time = this.clock.read(this.player.getCurrentTime(), performance.now(), this.rate, playing);
     if (time === null || (!playing && time === this.lastIdle)) return;
     this.lastIdle = playing ? -1 : time;
     this.events.onTime(time);
   }
 
-  private get isPlaying(): boolean {
+  get playing(): boolean {
     return this.ready && this.player?.getPlayerState() === PLAYING;
   }
 

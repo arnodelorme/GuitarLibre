@@ -1,11 +1,13 @@
 import { align, ExpectedSound, type Fit, type HeardFrame } from './align';
+import { settle } from './follow';
+import type { TimePoint } from './timing';
 import type { SoundingNote } from '../notation/expected';
 
 export type Verdict =
   /** Not enough was heard yet. */
   | { kind: 'listening' }
   /** The tablature fits, and here is where. */
-  | { kind: 'match'; offset: number; tempo: number }
+  | { kind: 'match'; offset: number; tempo: number; points: readonly TimePoint[] }
   /** The notes do not fit anywhere, or only in another key (semitones to add to the tablature). */
   | { kind: 'mismatch'; shift: number }
   /** Neither can be said. The best guess is given, if there is one. */
@@ -20,7 +22,7 @@ export const LOOK_EVERY = 4;
  * Seconds of the tablature that must have been heard before a match is believed. The start is known
  * after 14, but the tempo can still be wrong by 2.5% then, and by 0.32% after 26.
  */
-const ENOUGH = 26;
+export const ENOUGH = 26;
 /** The share of a shorter tablature that is enough, while the video plays and when it is over. */
 const SHORT = 0.9;
 const SHORT_AT_END = 0.7;
@@ -70,7 +72,7 @@ export class VideoJudge {
     const { offset, tempo, likeness, overlap, edge, lead, shift, shiftLead } = fit;
     const sure = !edge && lead >= SURE && likeness >= LIKELY && overlap >= Math.min(ENOUGH, this.expected.seconds * (over ? SHORT_AT_END : SHORT));
     const steady = over || (before !== null && Math.abs(before.offset - offset) < AGREE && Math.abs(before.tempo - tempo) < AGREE_TEMPO);
-    if (sure && steady) return { kind: 'match', offset, tempo };
+    if (sure && steady) return { kind: 'match', ...settle(this.frames, this.expected, { offset, tempo, points: [] }) };
     if (!over) return { kind: 'listening' };
     if (shift !== 0 && shiftLead >= SURE) return { kind: 'mismatch', shift };
     return lead < CHANCE ? { kind: 'mismatch', shift: 0 } : { kind: 'unsure', offset, tempo };

@@ -1,4 +1,4 @@
-import { normalizeOffset, normalizeTempo } from '../sync/timing';
+import { MAX_POINTS, normalizeOffset, normalizePoints, normalizeTempo } from '../sync/timing';
 import type { Run } from '../practice/judge';
 import { isVideoId } from '../sync/videoAddress';
 import { DEFAULT_SETTINGS, MAX_SCORES, type Settings, type Song, type VideoLink } from './types';
@@ -26,12 +26,26 @@ function flag(value: unknown): boolean {
 
 function video(value: unknown): VideoLink {
   if (!isRecord(value) || !isVideoId(value.videoId)) throw new Error('video expected');
-  return {
+  const points = value.points ?? [];
+  if (!Array.isArray(points) || points.length > MAX_POINTS) throw new Error('points expected');
+  return completeVideo({
     videoId: value.videoId,
     offset: normalizeOffset(number(value.offset, -1e6, 1e6)),
-    // Videos kept before the automatic line-up have no tempo.
-    tempo: normalizeTempo(number(value.tempo ?? 1, 0, 100)),
-  };
+    tempo: value.tempo === undefined ? undefined : normalizeTempo(number(value.tempo, 0, 100)),
+    points: normalizePoints(
+      points.map((point: unknown) => {
+        if (!isRecord(point)) throw new Error('point expected');
+        return { at: number(point.at, 0, 1e6), score: number(point.score, 0, 1e6) };
+      }),
+    ),
+    linedUp: value.linedUp === undefined ? undefined : flag(value.linedUp),
+  });
+}
+
+/** A video kept by an earlier version may have no tempo, no points, and no word on whether it was lined up. */
+export function completeVideo(video: Pick<VideoLink, 'videoId' | 'offset'> & Partial<VideoLink>): VideoLink {
+  const { videoId, offset, tempo = 1, points = [], linedUp = offset !== 0 || tempo !== 1 } = video;
+  return { videoId, offset, tempo, points, linedUp };
 }
 
 const TIME = 8.64e15;

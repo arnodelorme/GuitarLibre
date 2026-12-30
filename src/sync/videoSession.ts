@@ -1,6 +1,6 @@
 import type { ScorePlayer } from '../notation/scorePlayer';
 import { Watched } from '../watched';
-import { nearestRate, scoreToVideo, videoToScore } from './timing';
+import { nearestRate, scoreToVideo, type TimePoint, videoToScore } from './timing';
 import { YouTubeVideo } from './youtube';
 
 export interface VideoState {
@@ -9,10 +9,11 @@ export interface VideoState {
   rates: number[];
 }
 
-/** Where bar 1 is in the video, and how fast the recording is. See timing.ts. */
+/** Where bar 1 is in the video, how fast the recording is, and the places heard on the way. See timing.ts. */
 export interface Timing {
   offset: number;
   tempo: number;
+  points: readonly TimePoint[];
 }
 
 /** Told while the video is only listened to. */
@@ -20,6 +21,12 @@ export interface Audience {
   onTime(videoSeconds: number): void;
   /** The video was paused, or came to its end. */
   onStop(ended: boolean): void;
+}
+
+/** Told while the video plays and leads the tablature. */
+export interface Observer {
+  onTime(videoSeconds: number, rate: number): void;
+  onPause(ended: boolean): void;
 }
 
 /** Joins one video and the tablature: the video leads, the tablature follows. */
@@ -32,6 +39,8 @@ export class VideoSession {
   /** While somebody listens to the video, the tablature stands still. */
   private audience: Audience | null = null;
   private speed = 1;
+  /** Listens along while the video leads. */
+  observer: Observer | null = null;
 
   constructor(host: HTMLElement, player: ScorePlayer, videoId: string, timing: Timing) {
     this.player = player;
@@ -46,14 +55,17 @@ export class VideoSession {
       onPlay: () => player.play(),
       onPause: () => {
         player.pause();
-        this.audience?.onStop(this.video.duration > 0 && this.video.time > this.video.duration - 1);
+        const ended = this.video.duration > 0 && this.video.time > this.video.duration - 1;
+        if (this.audience) this.audience.onStop(ended);
+        else this.observer?.onPause(ended);
       },
       onRate: (rate) => {
         if (rate !== player.state.get().speed) player.setSpeed(rate);
       },
       onTime: (seconds) => {
-        if (this.audience) this.audience.onTime(seconds);
-        else player.clockTime(this.toScore(seconds));
+        if (this.audience) return this.audience.onTime(seconds);
+        player.clockTime(this.toScore(seconds));
+        if (this.video.playing) this.observer?.onTime(seconds, this.video.rate);
       },
       onError: (message) => {
         this.state.set({ status: 'error', message, rates: [1] });
@@ -63,11 +75,11 @@ export class VideoSession {
   }
 
   private toScore(videoSeconds: number): number {
-    return videoToScore(videoSeconds, this.timing.offset, this.timing.tempo);
+    return videoToScore(videoSeconds, this.timing.offset, this.timing.tempo, this.timing.points);
   }
 
   private toVideo(scoreSeconds: number): number {
-    return scoreToVideo(scoreSeconds, this.timing.offset, this.timing.tempo);
+    return scoreToVideo(scoreSeconds, this.timing.offset, this.timing.tempo, this.timing.points);
   }
 
   private lead(rates: number[]) {
@@ -105,9 +117,9 @@ export class VideoSession {
   }
 
   /** Once the video was started it stays where it is, and the tablature moves. */
-  setTiming({ offset, tempo }: Timing) {
-    if (offset === this.timing.offset && tempo === this.timing.tempo) return;
-    this.timing = { offset, tempo };
+  setTiming({ offset, tempo, points }: Timing) {
+    if (offset === this.timing.offset && tempo === this.timing.tempo && points === this.timing.points) return;
+    this.timing = { offset, tempo, points };
     this.player.videoTempo = tempo;
     if (this.state.get().status !== 'ready' || this.audience) return;
     if (!this.video.started) this.cue();
@@ -142,6 +154,7 @@ export class VideoSession {
 
   close() {
     this.audience = null;
+    this.observer = null;
     this.video.close();
     this.player.videoTempo = 1;
     this.player.followSynth();

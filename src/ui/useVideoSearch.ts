@@ -69,7 +69,7 @@ export function useVideoSearch(song: Song, save: SaveSong, matcher: VideoMatcher
 
 /** A result that was only looked at makes room for the next one. One that was lined up stays. */
 function withResult(videos: VideoLink[], videoId: string, looked: FoundVideo[], rejected: string | null = null) {
-  const untouched = ({ videoId: id, offset, tempo }: VideoLink) => looked.some((video) => video.videoId === id) && offset === 0 && tempo === 1;
+  const untouched = ({ videoId: id, linedUp }: VideoLink) => looked.some((video) => video.videoId === id) && !linedUp;
   return withVideo(
     videos.filter((video) => video.videoId === videoId || (video.videoId !== rejected && !untouched(video))),
     videoId,
@@ -78,5 +78,5 @@ function withResult(videos: VideoLink[], videoId: string, looked: FoundVideo[], 
 
 export function withVideo(videos: VideoLink[], videoId: string): Pick<Song, 'videos' | 'activeVideo'> {
   const known = videos.some((video) => video.videoId === videoId);
-  return { videos: known ? videos : [...videos, { videoId, offset: 0, tempo: 1 }], activeVideo: videoId };
+  return { videos: known ? videos : [...videos, { videoId, offset: 0, tempo: 1, points: [], linedUp: false }], activeVideo: videoId };
 }

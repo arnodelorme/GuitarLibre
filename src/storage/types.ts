@@ -1,4 +1,5 @@
 import type { Run } from '../practice/judge';
+import type { TimePoint } from '../sync/timing';
 
 export interface VideoLink {
   videoId: string;
@@ -6,6 +7,10 @@ export interface VideoLink {
   offset: number;
   /** Seconds of the score that pass in one second of the video. Above 1, the recording is faster. */
   tempo: number;
+  /** Places of the tablature heard in the video while it played, in order. Empty until then. */
+  points: readonly TimePoint[];
+  /** Bar 1 was found by listening, or set by hand. */
+  linedUp: boolean;
 }
 
 /** One song of the library, without its file. */
