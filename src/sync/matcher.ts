@@ -76,6 +76,8 @@ export class VideoMatcher {
     clearTimeout(this.closing);
     if (this.tap?.source !== source) {
       this.closeTap();
+      // Known before the permission, so that a video that leaves the page meanwhile is given up.
+      this.session = session;
       this.change({ phase: 'asking', videoId: session.videoId, source, error: null, result: null, heard: 0 });
       try {
         const tap = await SoundTap.open(source, this.options.device, {
@@ -93,7 +95,9 @@ export class VideoMatcher {
         if (attempt !== this.attempt) return tap.close();
         this.tap = tap;
       } catch (error) {
-        if (attempt === this.attempt) this.change({ phase: 'idle', error: error instanceof SoundError ? error.message : 'The video could not be heard.' });
+        if (attempt !== this.attempt) return;
+        this.stop(null);
+        this.change({ error: error instanceof SoundError ? error.message : 'The video could not be heard.' });
         return;
       }
     }

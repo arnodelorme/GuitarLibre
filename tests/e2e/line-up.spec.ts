@@ -128,6 +128,71 @@ test('stops listening when the video fails halfway, and offers the next one', as
   await expect(page.getByText(/^Listening to the video: \d+ second/), 'without a new permission').toBeVisible();
 });
 
+/** The browser asks for the permission until the test gives it. */
+async function holdPermission(page: Page) {
+  await page.evaluate(() => {
+    const devices = navigator.mediaDevices;
+    const open = devices.getDisplayMedia.bind(devices);
+    devices.getDisplayMedia = async (options) => {
+      await new Promise<void>((resolve) => Object.assign(window, { __allow: resolve }));
+      const stream = await open(options);
+      Object.assign(window, { __given: stream });
+      return stream;
+    };
+  });
+  return () => page.evaluate(() => (window as unknown as { __allow(): void }).__allow());
+}
+
+test('gives up when another video is taken before the permission', async ({ page }) => {
+  await hearItself(page);
+  await giveSound(page, { RIGHTTUNE01: sound('rain-on-the-skylight', 30) });
+  await goOffline(page);
+  await openDemo(page, /Rain on the Skylight/);
+  await addVideo(page, 'OTHERVIDEO1');
+  const allow = await holdPermission(page);
+  const start = page.getByRole('button', { name: 'Line up with the tablature' });
+  await start.click();
+  await expect(page.getByText('Waiting for your permission to hear the video…')).toBeVisible();
+  await page.getByLabel('Add a YouTube video').fill('https://youtu.be/RIGHTTUNE01');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByTestId('video')).toHaveText('video RIGHTTUNE01');
+  await expect(start).toBeEnabled();
+  await allow();
+  // The sound that comes too late is closed, and nothing waits for a video that is gone.
+  const sharing = () => page.evaluate(() => (window as unknown as { __given?: MediaStream }).__given?.getAudioTracks().map((track) => track.readyState));
+  await expect.poll(sharing).toEqual(['ended']);
+  await expect(page.getByText(/^Waiting for the video to play/)).toHaveCount(0);
+  await expect(start).toBeEnabled();
+
+  await start.click();
+  await expect(page.getByText('Waiting for your permission to hear the video…')).toBeVisible();
+  await allow();
+  await expect(page.getByText(/^Listening to the video: \d+ second/)).toBeVisible();
+});
+
+test('a search that ends during a line-up does not take the video away', async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await hearItself(page);
+  await giveSound(page, { RIGHTTUNE01: sound('rain-on-the-skylight', 30) });
+  await goOffline(page, 'works', async (url) => {
+    await held;
+    return search(url);
+  });
+  await openDemo(page, /Rain on the Skylight/);
+  await addVideo(page, 'RIGHTTUNE01');
+  await page.getByText('Search with your own key').click();
+  await page.getByLabel('Your YouTube Data API key').fill('a-key-made-for-the-tests');
+  await page.getByRole('button', { name: 'Keep' }).click();
+  await page.getByRole('button', { name: 'Find a video' }).click();
+  await page.getByRole('button', { name: 'Line up with the tablature' }).click();
+  await expect(page.getByText(/^Listening to the video: \d+ second/)).toBeVisible();
+  release();
+  await expect(page.getByTestId('found').getByRole('button')).toHaveCount(2);
+  await expect(page.getByTestId('video')).toHaveText('video RIGHTTUNE01');
+  await expect(page.getByText(/^Listening to the video: \d+ second/)).toBeVisible();
+});
+
 test('explains a tab shared without its sound, a refusal, and silence', async ({ page }) => {
   await hearItself(page);
   await giveSound(page, { QUIETVIDEO1: new Float32Array(22050 * 8) });
