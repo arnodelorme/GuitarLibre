@@ -38,14 +38,14 @@ export function DockHint({ player, session, matcher, linedUp, openPanel }: HintP
   if (status !== 'ready' || phase !== 'idle') return null;
   if (following && lostFrom !== null) {
     return (
-      <p className="dock-message error" role="status">
+      <p className="dock-message warning" role="status">
         The notes of the video stopped matching the tablature around {minutes(lostFrom)}. The cursor may be wrong from there.
       </p>
     );
   }
   if (linedUp) return null;
   return (
-    <div className={`dock-message stack ${playing ? 'error' : ''}`} role="status">
+    <div className={`dock-message stack ${playing ? 'warning' : ''}`} role="status">
       <span>{playing ? 'The cursor does not follow the music: this video is not lined up with the tablature yet.' : 'This video is not lined up with the tablature yet.'}</span>
       <button
         className="button primary"

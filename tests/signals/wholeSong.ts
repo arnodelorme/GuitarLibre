@@ -11,7 +11,7 @@ import { watch } from './watch';
  * A song of more than six minutes, played by a band that is 1 to 3% away from the tablature and
  * moves by 1% in tempo, with drums, noise and a singer who is not written. The line-up listens to
  * the start, then the page follows the video. The error of the cursor is measured all along, and
- * printed for docs/video-search.md. "Before" is one tempo for the whole song.
+ * printed for docs/video-search.md. The error with one tempo for the whole song is printed next to it.
  */
 
 const SECONDS = 372;
@@ -115,7 +115,7 @@ export function staysInTime(tune: Tune) {
     }, PATIENCE);
 
     afterAll(() =>
-      console.log(`${tune}, error of the cursor in seconds (median / worst)\n  before: ${told(before)}\n  first play: ${told(first)}\n  second play: ${told(second)}\n  other song: ${lookAlikes} looks taken for sure`),
+      console.log(`${tune}, error of the cursor in seconds (median / worst)\n  one tempo from the corrected start: ${told(before)}\n  first play: ${told(first)}\n  second play: ${told(second)}\n  other song: ${lookAlikes} looks taken for sure`),
     );
   });
 }

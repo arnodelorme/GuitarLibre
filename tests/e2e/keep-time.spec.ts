@@ -68,6 +68,7 @@ test('leads from the search to a cursor that stays in time, and keeps it', async
   await expect(panel).toContainText('The cursor does not follow the music.');
   await page.getByRole('button', { name: 'Video', exact: true }).click();
   await expect(page.locator('.dock')).toContainText('The cursor does not follow the music');
+  await expect(page.getByTestId('video'), 'the warning leaves the video in view').toBeVisible();
   await page.screenshot({ path: 'screenshots/video-play-not-lined-up.png' });
 
   await page.getByRole('button', { name: 'Line it up' }).click();
