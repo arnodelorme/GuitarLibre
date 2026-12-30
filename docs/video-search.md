@@ -58,7 +58,7 @@ The sound of the tab comes first where it exists, because the room does not matt
 
 A match sets the start and the tempo. The visitor can still correct the start by hand. A steady difference of tempo is told in plain words, and the cursor follows it.
 
-The start alone is known after 14 s, but the tempo may then be wrong by 2.5%. After 26 s it was wrong by 0.12% at most, which is 0.2 s after three minutes.
+The start alone is known after 14 s, but the tempo may then be wrong by 2.5%. After 26 s it was wrong by 0.32% at most in the cases below, which is 0.6 s after three minutes. The median was 0.10% or less, which is under 0.2 s.
 
 ## Measured error rates
 
@@ -82,6 +82,7 @@ A few real recordings were tried by hand and are not in the repository: piano re
 
 ## Limits
 
+- Another song on the same chords can be taken for a match. In a small test with synthetic songs and videos of 48 s, 7 of 12 other songs with the same key and chords and a tempo 3% apart were said to match, 3 "not sure" and 2 were refused. With the same key and tempo but other chords, 1 of 12 matched. The other tunes in the table above were not made on the chords of the tablature, so their rate says nothing about this case. A better comparison is planned ([#16](https://github.com/arnodelorme/GuitarLibre/issues/16)). Listen to the first bars before you trust a match.
 - The tempo is one number for the whole song. A recording without a click speeds up and slows down, and drifts away from the tablature. Correct the start by hand near the bars you practice.
 - A recording in another key does not match, by design: its notes are not those of the tablature.
 - A song made of the same bars again and again fits at several places. The one with the longest stretch in common is taken, which is the earliest.

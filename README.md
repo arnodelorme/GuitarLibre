@@ -45,7 +45,7 @@ Drop a file in the large box of the library page, or press the box to choose one
 2. Press **Line up with the tablature**. The page plays the video and compares its notes with the tablature, which takes about half a minute of music.
    - In Chrome or Edge on a computer, the browser asks to share this tab: choose this tab and keep its sound on.
    - In other browsers and on a phone, the microphone listens: turn the speakers on and take off your headphones.
-3. If the notes do not match, the page says so and offers the next video. Small differences are accepted.
+3. If the notes do not match, the page says so and offers the next video. Small differences are accepted, and another song on the same chords can be taken for the right one.
 
 You can always set the start by hand: press **Bar 1 starts now** on the first beat of the tablature, and correct by tenths of a second. How it works and how often it is wrong: [docs/video-search.md](docs/video-search.md).
 
@@ -85,7 +85,7 @@ GuitarLibre is built on [alphaTab](https://alphatab.net) (MPL 2.0), the Bravura 
 
 ## Known limits
 
-- The video and the tablature run at the same tempo. A recording that is faster, slower or uneven drifts away from the tablature. Linking single bars to the video is planned.
+- The tempo of a video is one number for the whole song. A recording that speeds up and slows down drifts away from the tablature. Linking single bars to the video is planned.
 - With a video, the metronome, the count-in and the mixing of tracks are off, since the sound comes from the video. The speeds are the ones YouTube offers.
 - The note detection was measured on synthetic strings, not yet on recordings of real guitars. Chords are not judged, and notes over strings that still ring often stay gray.
 - Mute, solo and track volumes are not kept after you leave the song.

@@ -18,7 +18,7 @@ export const LONGEST = 90;
 export const LOOK_EVERY = 4;
 /**
  * Seconds of the tablature that must have been heard before a match is believed. The start is known
- * after 14, but the tempo can still be wrong by 2.5% then, and by 0.12% after 26.
+ * after 14, but the tempo can still be wrong by 2.5% then, and by 0.32% after 26.
  */
 const ENOUGH = 26;
 /** The share of a shorter tablature that is enough, while the video plays and when it is over. */
