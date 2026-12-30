@@ -37,7 +37,7 @@ If nothing is found, try fewer words: only the name of the song, without the art
 
 ## Open a file
 
-Drop a file in the large box of the library page, or press the box to choose one. **Import a file** does the same from any page, and you can drop a file anywhere. To loop bars, drag over them in the music, or type the first and last bar at the bottom.
+Drop a file in the large box of the library page, or press the box to choose one. **Import a file** does the same from any page, and you can drop a file anywhere. To loop bars, drag over two or more of them in the music, or type the first and last bar at the bottom and press **Loop**. A click only moves the cursor.
 
 ## Play along with a video
 

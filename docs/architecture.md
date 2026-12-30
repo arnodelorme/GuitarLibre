@@ -28,6 +28,10 @@ GuitarLibre builds an address and opens it in a new tab, and that is all. It nev
 
 GProTab searches songs or artists, never both, which is why the page asks which one.
 
+## Loops
+
+A loop starts with the Loop button, or with a drag of at least 40 pixels that reaches another bar. alphaTab reports a selection as soon as the pointer slides from one note to the next, so `ScorePlayer.onRelease` decides, when the pointer is released, whether it was a drag or a click. The loop is not stored.
+
 ## Who keeps the time
 
 - **Without a video**, the synthesizer of alphaTab leads.

@@ -110,6 +110,7 @@ function Player({ initialSong, bytes }: { initialSong: Song; bytes: Uint8Array }
         volume: first.settings.volume,
         metronome: first.settings.metronome,
         countIn: first.settings.countIn,
+        onBarsDragged: (from, to) => notify(`Bars ${from + 1} to ${to + 1} now repeat. Press “Loop is on” at the bottom to stop it.`),
       });
       made.setSpeed(initialSong.speed);
       made.load(bytes, initialSong.track, initialSong.position);
@@ -138,7 +139,7 @@ function Player({ initialSong, bytes }: { initialSong: Song; bytes: Uint8Array }
         setPlayer(null);
       };
     },
-    [bytes, first, initialSong, store],
+    [bytes, first, initialSong, store, notify],
   );
 
   useEffect(() => {
