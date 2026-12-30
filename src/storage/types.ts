@@ -43,6 +43,8 @@ export interface Settings {
   volume: number;
   metronome: boolean;
   countIn: boolean;
+  /** The words of the song are shown, when the file has them. */
+  showWords: boolean;
   /** The steps of the search on a tablature site were shown once. */
   searchStepsSeen: boolean;
   /** Input chosen for the guitar. Empty for the usual one of the browser. */
@@ -62,6 +64,7 @@ export const DEFAULT_SETTINGS: Settings = {
   volume: 0.8,
   metronome: false,
   countIn: false,
+  showWords: true,
   searchStepsSeen: false,
   micDevice: '',
   micDelay: null,

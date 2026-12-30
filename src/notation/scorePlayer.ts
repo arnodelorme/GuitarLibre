@@ -3,6 +3,7 @@ import { barAtTick, barsOfRange, rangeOfBars, type BarSpan, type TickRange } fro
 import { expectedNotes, soundingNotes, type ExpectedNote, type SoundingNote } from './expected';
 import { Watched } from '../watched';
 import { MAX_UNPACKED_BYTES } from './limits';
+import { songWords, type SongWords } from './songWords';
 
 export type Staves = 'both' | 'tab' | 'notation';
 export type Shade = 'light' | 'dark';
@@ -91,6 +92,8 @@ export class ScorePlayer {
   readonly position = new Watched<Position>({ bar: 0, tick: 0, endTick: 0, time: 0, endTime: 0 });
   /** What is to be played on the track shown. */
   readonly notes = new Watched<ExpectedNote[]>([]);
+  /** The words of the song, whichever track is shown. Null until the file is read. */
+  readonly words = new Watched<SongWords | null>(null);
   private readonly api: alphaTab.AlphaTabApi;
   private readonly layer = document.createElement('div');
   /** Kinds of marks by the name of the note. */
@@ -205,6 +208,8 @@ export class ScorePlayer {
       end: bar.end,
     }));
     this.listNotes();
+    const { score, tickCache } = this.api;
+    if (score && tickCache) this.words.set(songWords(score, tickCache));
     if (this.startTick > 0) this.api.tickPosition = this.startTick;
     if (this.state.get().loop.on) this.applyLoop();
   }

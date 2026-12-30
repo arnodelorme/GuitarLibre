@@ -10,6 +10,7 @@ const PATHS = {
   auto: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 2.2v13.6a6.8 6.8 0 0 1 0-13.6z',
   metronome: 'M9 3h6l4.5 18h-15zm1.6 2L7.4 18h9.2l-1-4h-3.2l4.3-7.4-1.3-.7-3.7 6.6h-.2z',
   count: 'M4 6h2v12H4zM9 6h2v12H9zM14 6h2v12h-2zM19 6h1.5v12H19z',
+  words: 'M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm2.5 4v2h11V8zm0 4v2h7v-2z',
   full: 'M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z',
   volume: 'M4 9h4l5-4.5v15L8 15H4zM15.5 8.5a5 5 0 0 1 0 7l1.4 1.4a7 7 0 0 0 0-9.8z',
   tracks: 'M4 5h2v14H4zM3 13h4v3H3zM11 5h2v14h-2zM10 7h4v3h-4zM18 5h2v14h-2zM17 14h4v3h-4z',

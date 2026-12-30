@@ -1,0 +1,28 @@
+\title "Lantern Road"
+\subtitle "Test of words written over the notes of a voice"
+\artist "GuitarLibre"
+\copyright "Original tune and words written for GuitarLibre, MIT license"
+\tempo 120
+\track "Guitare" "Gtr"
+\staff {score tabs}
+\tuning (E4 B3 G3 D3 A2 E2)
+\instrument 25
+\ts (4 4)
+:4 (0.1 1.2){txt "Capo 2"} 0.3 2.4 0.3 | (0.1 1.2){txt "let ring"} 0.3 2.4 0.3 |
+(0.1 1.2){txt "Am"} 0.3 2.4 0.3 | (0.1 1.2){txt "G7"} 0.3 2.4 0.3 |
+(0.1 1.2) 0.3 2.4 0.3 | (0.1 1.2) 0.3 2.4 0.3 |
+(0.1 1.2) 0.3 2.4 0.3 | (0.1 1.2) 0.3 2.4 0.3 |
+(0.1 1.2) 0.3 2.4 0.3 | (0.1 1.2) 0.3 2.4 0.3 |
+(0.1 1.2) 0.3 2.4 0.3 | (0.1 1.2) 0.3 2.4 0.3
+\track "Voix" "Vx"
+\staff {score tabs}
+\tuning (E4 B3 G3 D3 A2 E2)
+\instrument 53
+r.1 | r.1 |
+r.8 0.2.8{txt "Paper lanterns down the road"} 1.2.8 3.2.8 3.2.4 r.4 |
+r.8 0.2.8{txt "swing above the rain "} 1.2.8 3.2.8 3.2.4 r.4 |
+0.2.8{txt "Verse 2"} 1.2.8 3.2.8{txt "let ring"} 1.2.8 3.2.2 |
+r.8 0.2.8{txt "Sing it to the empty "} 1.2.8 3.2.8 1.1.8{txt "har"} 0.1.8{txt "bour "} 3.2.4{txt "lights"} |
+r.4 1.2.4{txt "<img src=x onerror=alert(1)> & on"} 3.2.2 |
+r.1 | r.1 | r.1 |
+r.8 0.2.8{txt "Then carry me home"} 1.2.8 3.2.8 3.2.2 | r.1

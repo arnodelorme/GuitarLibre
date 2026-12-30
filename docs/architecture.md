@@ -22,6 +22,15 @@ GuitarLibre is one Vite application with no server. The specification proposed s
 
 Text from a file is shown by React as text, never as HTML. The built page also has a content security policy that allows no script from elsewhere but YouTube's.
 
+## The words of the song
+
+`src/notation/songWords.ts` reads the words from the file, with their times in ticks and with repeats written out. Nothing is fetched. There are two kinds:
+
+- **Lyrics**, by syllable: Guitar Pro 4 and later, MusicXML, Capella and alphaTex. alphaTab 1.10 gives them as verses of a staff (`Staff.lyrics`). The second verse is taken the second time a bar is played.
+- **Texts over the notes** (`Beat.text`), the only way in Guitar Pro 3. They are read only on a track named as a voice, or on a track that plays one note at a time under many different texts. Chord names, marks for the player ("let ring", "Capo 2") and names of parts ("Verse 1") are left out, as whole texts only.
+
+The voice with the most words is taken. Syllables are joined into words, and words into lines of about 60 letters at most: at the line breaks of the text, else at rests and capital letters. Control characters are taken out and each text is cut at 200 letters. `linesAt` says which line to show at a tick, so the words follow whatever leads, the synthesizer or a video. A line leaves the screen one bar after its last note.
+
 ## Searching a tablature site
 
 GuitarLibre builds an address and opens it in a new tab, and that is all. It never fetches or reads anything from the other site, so the content security policy has no line for it. The visitor downloads the file there and drops it on the library page, where it goes through the same import as any other file. To add a site, add a line to `src/providers/tabSites.ts`: it gets its own button.
