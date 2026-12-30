@@ -1,14 +1,16 @@
 import { canShareTab, type SoundSource } from '../audio/soundTap';
+import type { ScorePlayer } from '../notation/scorePlayer';
 import type { FoundVideo } from '../providers/videoSearch';
 import type { Song } from '../storage/types';
 import type { VideoMatcher } from '../sync/matcher';
-import { LONGEST } from '../sync/verdict';
+import { ENOUGH, LONGEST } from '../sync/verdict';
 import type { Timing, VideoSession } from '../sync/videoSession';
 import { useWatched } from './hooks';
 import { Icon } from './icons';
-import { describeTempo } from './words';
+import { describeTempo, minutes } from './words';
 
 interface Props {
+  player: ScorePlayer;
   song: Song;
   session: VideoSession;
   matcher: VideoMatcher;
@@ -19,9 +21,11 @@ interface Props {
 }
 
 /** Listens to the video and sets the start of bar 1, or says that the notes do not match. */
-export function LineUp({ song, session, matcher, next, takeNext, setTiming }: Props) {
-  const { phase, videoId, source, heard, error, result } = useWatched(matcher.state);
+export function LineUp({ player, song, session, matcher, next, takeNext, setTiming }: Props) {
+  const { phase, videoId, source, heard, error, result, following, lostFrom } = useWatched(matcher.state);
   const { status } = useWatched(session.state);
+  const { playing } = useWatched(player.state);
+  const { endTime } = useWatched(player.position);
   const best: SoundSource = canShareTab() ? 'tab' : 'microphone';
   const mine = videoId === session.videoId;
   if (status === 'error') return next ? <Another next={next} takeNext={takeNext} /> : null;
@@ -45,9 +49,20 @@ export function LineUp({ song, session, matcher, next, takeNext, setTiming }: Pr
 
   const verdict = mine ? result : null;
   const mismatch = verdict?.kind === 'mismatch';
-  const offered = (mismatch || verdict?.kind === 'unsure') && next;
+  const lost = mine && lostFrom !== null;
+  const offered = (mismatch || verdict?.kind === 'unsure' || lost) && next;
+  const video = song.videos.find((one) => one.videoId === session.videoId);
+  /** Seconds of the tablature after the last place that was heard. */
+  const untold = endTime - (video?.points.at(-1)?.score ?? ENOUGH);
+  const linedUp = video?.linedUp ?? false;
   return (
     <section className="stack line-up" aria-label="Line up">
+      {!linedUp && !verdict && (
+        <p className={playing ? 'problem' : ''} role="status">
+          <strong>This video is not lined up with the tablature yet.</strong>
+          {playing && ' The cursor does not follow the music.'}
+        </p>
+      )}
       {mine && error && (
         <p className="problem" role="alert">
           {error}
@@ -56,6 +71,25 @@ export function LineUp({ song, session, matcher, next, takeNext, setTiming }: Pr
       {verdict?.kind === 'match' && (
         <p className="good" role="status">
           The video and the tablature are lined up. Bar 1 starts at {clock(verdict.offset)}.{describeTempo(verdict.tempo)}
+        </p>
+      )}
+      {mine && following && !lost && (
+        <>
+          <p className="hint">Now press Play. The page keeps listening while the video plays, and corrects the cursor when the recording speeds up or slows down. What it finds is kept for the next time.</p>
+          <button className="link" onClick={() => matcher.stopFollowing()}>
+            Stop listening
+          </button>
+        </>
+      )}
+      {linedUp && !following && untold > 60 && (
+        <p className="hint">
+          The last {minutes(untold)} of the song were not checked by listening, so the cursor may be early or late there.
+          {best === 'tab' && ' Listen again and play to the end to correct it.'}
+        </p>
+      )}
+      {lost && (
+        <p className="problem" role="status">
+          The notes of the video stopped matching the tablature around {minutes(lostFrom)}. The cursor may be wrong from there. It may be another version of the song.
         </p>
       )}
       {verdict?.kind === 'mismatch' && (
@@ -71,7 +105,7 @@ export function LineUp({ song, session, matcher, next, takeNext, setTiming }: Pr
             {verdict.offset !== null && ` The best guess is that bar 1 starts at ${clock(verdict.offset)}.`}
           </p>
           {verdict.offset !== null && (
-            <button className="button" onClick={() => setTiming({ offset: verdict.offset!, tempo: verdict.tempo })}>
+            <button className="button" onClick={() => setTiming({ offset: verdict.offset!, tempo: verdict.tempo, points: [] })}>
               Use this guess
             </button>
           )}
@@ -85,7 +119,7 @@ export function LineUp({ song, session, matcher, next, takeNext, setTiming }: Pr
       {offered && <Another next={offered} takeNext={takeNext} />}
       {(mismatch || verdict?.kind === 'unsure') && !next && <p className="hint">Search again with other words, or paste the address of another video.</p>}
 
-      <button className={`button ${verdict || hasTiming(song) ? '' : 'primary'}`} disabled={status !== 'ready'} onClick={() => void matcher.start(session, best)}>
+      <button className={`button ${verdict || linedUp ? '' : 'primary'}`} disabled={status !== 'ready'} onClick={() => void matcher.start(session, best)}>
         <Icon name="mic" /> {verdict || (mine && error) ? 'Listen again' : 'Line up with the tablature'}
       </button>
       {!verdict && (
@@ -115,10 +149,5 @@ function Another({ next, takeNext }: { next: FoundVideo; takeNext(video: FoundVi
     </div>
   );
 }
-
-const hasTiming = (song: Song) => {
-  const video = song.videos.find((one) => one.videoId === song.activeVideo);
-  return video !== undefined && (video.offset !== 0 || video.tempo !== 1);
-};
 
 const clock = (seconds: number) => `${seconds.toFixed(2)} seconds`;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nearestRate, normalizeOffset, scoreToVideo, VideoClock, videoToScore } from '../../src/sync/timing';
+import { nearestRate, normalizeOffset, normalizePoints, scoreToVideo, VideoClock, videoToScore } from '../../src/sync/timing';
 import { videoIdFromAddress } from '../../src/sync/videoAddress';
 import { barAtTick, barsOfRange, rangeOfBars, type BarSpan } from '../../src/notation/bars';
 
@@ -116,5 +116,24 @@ describe('bars', () => {
   });
   it('widens a selection to whole bars', () => {
     expect(barsOfRange(spans, { startTick: 50, endTick: 200 })).toEqual({ first: 0, last: 1 });
+  });
+});
+
+describe('points between a video and the tablature', () => {
+  const points = [
+    { at: 10, score: 9 },
+    { at: 20, score: 20 },
+  ];
+  it('run straight from one to the next, and at the tempo after the last', () => {
+    expect(videoToScore(8, 3, 0.95, points)).toBeCloseTo(4.5);
+    expect(videoToScore(18, 3, 0.95, points)).toBeCloseTo(14.5);
+    expect(videoToScore(33, 3, 0.95, points)).toBeCloseTo(29.5);
+    expect(videoToScore(1, 3, 0.95, points)).toBe(0);
+  });
+  it('lead back to the same place', () => {
+    for (const score of [0, 4, 9, 13.7, 20, 50]) expect(videoToScore(scoreToVideo(score, 3, 0.95, points), 3, 0.95, points)).toBeCloseTo(score);
+  });
+  it('are left out when they do not go forward', () => {
+    expect(normalizePoints([{ at: 0, score: 0 }, ...points, { at: 15, score: 30 }, { at: 25, score: 19 }, { at: 30.00049, score: 31 }])).toEqual([...points, { at: 30, score: 31 }]);
   });
 });

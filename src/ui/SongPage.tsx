@@ -16,7 +16,7 @@ import { listenerOptions } from './listening';
 import { Transport } from './Transport';
 import { useShortcuts } from './useShortcuts';
 import { useVideoSearch, type SaveSong, type VideoSearch } from './useVideoSearch';
-import { VideoDock, VideoPanel } from './VideoPanel';
+import { DockHint, VideoDock, VideoPanel } from './VideoPanel';
 
 type Loaded = { song: Song; bytes: Uint8Array } | { failure: string } | null;
 
@@ -172,7 +172,7 @@ function Player({ initialSong, bytes }: { initialSong: Song; bytes: Uint8Array }
 
   const keepTiming = useRef<(videoId: string, timing: Timing) => void>(() => undefined);
   useEffect(() => {
-    keepTiming.current = (videoId, timing) => save((now) => ({ videos: now.videos.map((video) => (video.videoId === videoId ? { ...video, ...timing } : video)) }));
+    keepTiming.current = (videoId, timing) => save((now) => ({ videos: now.videos.map((video) => (video.videoId === videoId ? { ...video, ...timing, linedUp: true } : video)) }));
   }, [save]);
   useEffect(() => {
     if (!player) return;
@@ -221,10 +221,10 @@ function Player({ initialSong, bytes }: { initialSong: Song; bytes: Uint8Array }
         {player && <Progress player={player} />}
       </div>
 
-      {player && matcher && active && <VideoHost key={active.videoId} player={player} matcher={matcher} link={active} song={song} save={save} finder={finder} panel={panel} />}
+      {player && matcher && active && <VideoHost key={active.videoId} player={player} matcher={matcher} link={active} song={song} save={save} finder={finder} panel={panel} openPanel={() => setPanel('video')} />}
       {player && matcher && !active && panel === 'video' && (
         <aside className="panel" aria-label="Video">
-          <VideoPanel song={song} save={save} session={null} matcher={matcher} finder={finder} />
+          <VideoPanel player={player} song={song} save={save} session={null} matcher={matcher} finder={finder} />
         </aside>
       )}
       {player && panel === 'tracks' && (
@@ -309,10 +309,11 @@ interface VideoHostProps {
   save: SaveSong;
   finder: VideoSearch;
   panel: PanelName | null;
+  openPanel(): void;
 }
 
 /** Keeps the video in view for as long as it leads, whichever panel is open. */
-function VideoHost({ player, matcher, link, song, save, finder, panel }: VideoHostProps) {
+function VideoHost({ player, matcher, link, song, save, finder, panel, openPanel }: VideoHostProps) {
   const [session, setSession] = useState<VideoSession | null>(null);
   const timing = useRef<Timing>(link);
 
@@ -332,16 +333,18 @@ function VideoHost({ player, matcher, link, song, save, finder, panel }: VideoHo
   );
 
   useEffect(() => {
-    timing.current = { offset: link.offset, tempo: link.tempo };
+    timing.current = { offset: link.offset, tempo: link.tempo, points: link.points };
     session?.setTiming(timing.current);
-  }, [session, link.offset, link.tempo]);
+  }, [session, link.offset, link.tempo, link.points]);
 
   return (
     <>
-      <VideoDock host={attach} session={session} />
+      <VideoDock host={attach} session={session}>
+        {session && panel !== 'video' && <DockHint player={player} session={session} matcher={matcher} linedUp={link.linedUp} openPanel={openPanel} />}
+      </VideoDock>
       {panel === 'video' && (
         <aside className="panel" aria-label="Video">
-          <VideoPanel song={song} save={save} session={session} matcher={matcher} finder={finder} />
+          <VideoPanel player={player} song={song} save={save} session={session} matcher={matcher} finder={finder} />
         </aside>
       )}
     </>

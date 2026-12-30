@@ -6,6 +6,9 @@ export function lengthOf(seconds: number): string {
   return hours > 0 ? `${hours}:${two(minutes)}:${two(seconds % 60)}` : `${minutes}:${two(seconds % 60)}`;
 }
 
+/** “3:07” of the tablature. */
+export const minutes = (seconds: number): string => lengthOf(Math.max(0, Math.floor(seconds)));
+
 /** A difference of tempo in plain words. Under half a percent it is not worth a sentence. */
 export function describeTempo(tempo: number): string {
   const percent = Math.abs(tempo - 1) * 100;

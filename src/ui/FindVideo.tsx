@@ -35,7 +35,7 @@ export function FindVideo({ song, finder }: Props) {
         <label htmlFor="video-words">Song to find on YouTube</label>
         <input id="video-words" type="text" autoComplete="off" value={words} onChange={(event) => setWords(event.target.value)} />
         {key && (
-          <button className="button primary" disabled={!wanted || searching}>
+          <button className={`button ${song.activeVideo ? '' : 'primary'}`} disabled={!wanted || searching}>
             <Icon name="video" /> {searching ? 'Searching…' : 'Find a video'}
           </button>
         )}

@@ -1,14 +1,31 @@
+/** A place of the tablature that was heard in the video. */
+export interface TimePoint {
+  /** Seconds of the video after bar 1. */
+  at: number;
+  /** Seconds of the score. */
+  score: number;
+}
+
 /**
  * Arithmetic between the time of a video and the time of the tablature, in seconds.
  * The offset is the video time at which bar 1 of the tablature starts. The tempo is the number of
  * seconds of the score that pass in one second of the video: above 1, the recording is faster.
+ * With points, the time runs straight from bar 1 to the first one and from each to the next, and
+ * the tempo only counts after the last one.
  */
-export function videoToScore(videoSeconds: number, offset: number, tempo = 1): number {
-  return Math.max(0, (videoSeconds - offset) * tempo);
+export function videoToScore(videoSeconds: number, offset: number, tempo = 1, points: readonly TimePoint[] = []): number {
+  const at = videoSeconds - offset;
+  const next = points.findIndex((point) => point.at >= at);
+  const before = points[(next < 0 ? points.length : next) - 1] ?? { at: 0, score: 0 };
+  const speed = next < 0 ? tempo : (points[next].score - before.score) / (points[next].at - before.at);
+  return Math.max(0, before.score + (at - before.at) * speed);
 }
 
-export function scoreToVideo(scoreSeconds: number, offset: number, tempo = 1): number {
-  return Math.max(0, scoreSeconds / tempo + offset);
+export function scoreToVideo(scoreSeconds: number, offset: number, tempo = 1, points: readonly TimePoint[] = []): number {
+  const next = points.findIndex((point) => point.score >= scoreSeconds);
+  const before = points[(next < 0 ? points.length : next) - 1] ?? { at: 0, score: 0 };
+  const speed = next < 0 ? tempo : (points[next].score - before.score) / (points[next].at - before.at);
+  return Math.max(0, before.at + (scoreSeconds - before.score) / speed + offset);
 }
 
 export const MAX_OFFSET_SECONDS = 3600;
@@ -24,6 +41,20 @@ export function normalizeOffset(seconds: number): number {
 export function normalizeTempo(tempo: number): number {
   if (!Number.isFinite(tempo)) return 1;
   return Math.round(Math.min(2, Math.max(0.5, tempo)) * 10_000) / 10_000;
+}
+
+/** Points kept for a video. */
+export const MAX_POINTS = 400;
+
+/** Points in order, to the thousandth of a second. Those that do not go forward are left out. */
+export function normalizePoints(points: readonly TimePoint[]): TimePoint[] {
+  const kept: TimePoint[] = [];
+  let last: TimePoint = { at: 0, score: 0 };
+  for (const point of points) {
+    const next = { at: Math.round(point.at * 1000) / 1000, score: Math.round(point.score * 1000) / 1000 };
+    if (next.at > last.at && next.score > last.score) kept.push((last = next));
+  }
+  return kept;
 }
 
 /** The allowed rate closest to the wanted one. The slower one wins a tie. */

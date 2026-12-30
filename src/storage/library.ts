@@ -1,6 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { Settings, Song, StoredFile } from './types';
-import { toSettings } from './validate';
+import { completeVideo, toSettings } from './validate';
 
 interface Schema extends DBSchema {
   songs: { key: string; value: Song };
@@ -10,11 +10,11 @@ interface Schema extends DBSchema {
 
 const SETTINGS_KEY = 'main';
 
-/** Songs kept by an earlier version have no scores, and their videos no tempo. */
+/** Songs kept by an earlier version have no scores, and their videos lack some fields. */
 const complete = (song: Song): Song => ({
   ...song,
   scores: song.scores ?? [],
-  videos: song.videos.map((video) => ({ ...video, tempo: video.tempo ?? 1 })),
+  videos: song.videos.map(completeVideo),
 });
 
 /** The song library, kept in the browser with IndexedDB. */

@@ -47,10 +47,11 @@ When a file holds the words of the song, the line being sung is shown above the 
 ## Play along with a video
 
 1. Open **Video** and press **Find a video**. The first result is taken, and you can choose another. You can also paste the address of a video.
-2. Press **Line up with the tablature**. The page plays the video and compares its notes with the tablature, which takes about half a minute of music.
+2. Press **Line up with the tablature**. The page plays the video and compares its notes with the tablature, which takes about half a minute of music. Until then, the page says that the video is not lined up.
    - In Chrome or Edge on a computer, the browser asks to share this tab: choose this tab and keep its sound on.
    - In other browsers and on a phone, the microphone listens: turn the speakers on and take off your headphones.
-3. If the notes do not match, the page says so and offers the next video. Small differences are accepted, and another song on the same chords can be taken for the right one.
+3. Press Play. In Chrome or Edge on a computer, the page keeps listening and corrects the cursor when the recording speeds up or slows down. What it finds is kept for the next time.
+4. If the notes do not match, the page says so and offers the next video. Small differences are accepted, and another song on the same chords can be taken for the right one.
 
 You can always set the start by hand: press **Bar 1 starts now** on the first beat of the tablature, and correct by tenths of a second. How it works and how often it is wrong: [docs/video-search.md](docs/video-search.md).
 
@@ -90,7 +91,7 @@ GuitarLibre is built on [alphaTab](https://alphatab.net) (MPL 2.0), the Bravura 
 
 ## Known limits
 
-- The tempo of a video is one number for the whole song. A recording that speeds up and slows down drifts away from the tablature. Linking single bars to the video is planned.
+- The page keeps the tablature in time with a video by listening while it plays, in Chrome and Edge on a computer. With the microphone, only the start and one tempo are found, so a long song can drift.
 - With a video, the metronome, the count-in and the mixing of tracks are off, since the sound comes from the video. The speeds are the ones YouTube offers.
 - The note detection was measured on synthetic strings, not yet on recordings of real guitars. Chords are not judged, and notes over strings that still ring often stay gray.
 - Mute, solo and track volumes are not kept after you leave the song.

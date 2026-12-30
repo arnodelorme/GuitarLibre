@@ -28,7 +28,7 @@ export interface Fit {
   shiftLead: number;
 }
 
-const NAMES = 12;
+export const NAMES = 12;
 /** Length of a step of the first search, in seconds. */
 const STEP = 0.2;
 const FINE = 0.02;

@@ -54,7 +54,7 @@ describe('backup', () => {
   const settings = { ...DEFAULT_SETTINGS, theme: 'dark' as const };
   const make = async () => {
     const entries = [
-      await entry(3, { title: 'Quote " and <b>', videos: [{ videoId: 'abcDEF_-123', offset: 1.25, tempo: 0.98 }], activeVideo: 'abcDEF_-123', position: 960, scores: [RUN] }),
+      await entry(3, { title: 'Quote " and <b>', videos: [{ videoId: 'abcDEF_-123', offset: 1.25, tempo: 0.98, points: [{ at: 12, score: 11.7 }, { at: 16.5, score: 16.125 }], linedUp: true }], activeVideo: 'abcDEF_-123', position: 960, scores: [RUN] }),
       await entry(5, { favorite: true, openedAt: 2000 }),
     ];
     return { entries, text: await writeBackup({ entries, settings }, new Date(0)).text() };
@@ -68,11 +68,31 @@ describe('backup', () => {
     const { entries, text } = await make();
     const data = JSON.parse(text);
     delete data.songs[0].song.videos[0].tempo;
-    expect((await readBackup(JSON.stringify(data))).entries[0].song.videos).toEqual([{ videoId: 'abcDEF_-123', offset: 1.25, tempo: 1 }]);
+    expect((await readBackup(JSON.stringify(data))).entries[0].song.videos).toEqual([{ ...entries[0].song.videos[0], tempo: 1 }]);
     const { tempo, ...old } = entries[0].song.videos[0];
     expect(tempo).toBe(0.98);
     await library.add([{ ...entries[0], song: { ...entries[0].song, videos: [old as VideoLink] } }]);
     expect((await library.song(entries[0].song.id))?.videos[0].tempo).toBe(1);
+  });
+  it('reads videos kept before they had points, and knows which were lined up', async () => {
+    const { entries, text } = await make();
+    const old = [
+      { videoId: 'abcDEF_-123', offset: 1.25, tempo: 1 },
+      { videoId: 'abcDEF_-124', offset: 0, tempo: 0.98 },
+      { videoId: 'abcDEF_-125', offset: 0, tempo: 1 },
+      { videoId: 'abcDEF_-126', offset: 0 },
+    ];
+    const expected = [true, true, false, false].map((linedUp, i) => ({ tempo: 1, ...old[i], points: [], linedUp }));
+    const data = JSON.parse(text);
+    data.songs[0].song.videos = old;
+    expect((await readBackup(JSON.stringify(data))).entries[0].song.videos).toEqual(expected);
+    await library.add([{ ...entries[0], song: { ...entries[0].song, videos: old as VideoLink[] } }]);
+    expect((await library.song(entries[0].song.id))?.videos).toEqual(expected);
+  });
+  it('drops the points of a video that go back', async () => {
+    const data = JSON.parse((await make()).text);
+    data.songs[0].song.videos[0].points = [{ at: 5, score: 5 }, { at: 9, score: 4 }, { at: 12, score: 12 }];
+    expect((await readBackup(JSON.stringify(data))).entries[0].song.videos[0].points).toEqual([{ at: 5, score: 5 }, { at: 12, score: 12 }]);
   });
   it('reads songs kept before there were scores', async () => {
     const { entries, text } = await make();
@@ -98,6 +118,8 @@ describe('backup', () => {
     ['a wrong speed', (data) => (data.songs[0].song.speed = 900)],
     ['a missing field', (data) => delete data.songs[0].song.title],
     ['a wrong video', (data) => (data.songs[0].song.videos = [{ videoId: '"><script>', offset: 0 }])],
+    ['a wrong point', (data) => (data.songs[0].song.videos = [{ videoId: 'abcDEF_-123', offset: 0, points: [{ at: 'x', score: 1 }] }])],
+    ['too many points', (data) => (data.songs[0].song.videos = [{ videoId: 'abcDEF_-123', offset: 0, points: Array.from({ length: 401 }, (_, i) => ({ at: i + 1, score: i + 1 })) }])],
     ['a wrong score', (data) => (data.songs[0].song.scores = [{ ...RUN, right: 'many' }])],
     ['a wrong id', (data) => (data.songs[0].song.id = '../x')],
   ];
