@@ -160,6 +160,9 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(button(page)).toBeInViewport({ ratio: 1 });
       await page.waitForTimeout(400);
       await shoot(page, `words-${size}-${theme}`);
+      await button(page).click();
+      await expect(now(page)).toHaveCount(0);
+      await shoot(page, `words-${size}-${theme}-hidden`);
     });
   }
 }
