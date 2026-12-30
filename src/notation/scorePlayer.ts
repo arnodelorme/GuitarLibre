@@ -57,6 +57,9 @@ export interface ScoreClock {
   pause(): void;
 }
 
+/** Screen pixels between press and release. Below this, a press that slid to the next note is still a click. */
+const DRAG_PIXELS = 40;
+
 /** The clicks of alphaTab peak six times below the music at volume 1, and would hardly be heard. */
 const CLICK_VOLUME = 5;
 
@@ -84,6 +87,8 @@ export interface PlayerOptions {
   volume: number;
   metronome: boolean;
   countIn: boolean;
+  /** Bars, from 0, were dragged over in the music, and repeat from now on. */
+  onBarsDragged(first: number, last: number): void;
 }
 
 /** Shows and plays one tablature. The only module that talks to alphaTab in the page. */
@@ -106,6 +111,11 @@ export class ScorePlayer {
   /** How much faster than the tablature the recording of the video is played. */
   videoTempo = 1;
   private look: string;
+  private pressedBeat: alphaTab.model.Beat | null = null;
+  /** Where the mouse or finger went down and where it is now, on the screen. */
+  private readonly pointer = { fromX: 0, fromY: 0, x: 0, y: 0 };
+  private readonly listening = new AbortController();
+  private readonly onBarsDragged: PlayerOptions['onBarsDragged'];
 
   constructor(options: PlayerOptions) {
     this.state = new Watched<PlayerState>({
@@ -126,6 +136,11 @@ export class ScorePlayer {
     });
 
     this.look = [options.shade, options.staves, options.zoom].join();
+    this.onBarsDragged = options.onBarsDragged;
+    // alphaTab does not say how far a selection was dragged. These run before its own listeners.
+    for (const type of ['pointerdown', 'pointermove', 'pointerup'] as const) {
+      window.addEventListener(type, (event) => this.onPointer(event), { capture: true, signal: this.listening.signal });
+    }
     const settings = new alphaTab.Settings();
     settings.core.fontDirectory = `${options.base}font/`;
     settings.core.includeNoteBounds = true;
@@ -170,7 +185,8 @@ export class ScorePlayer {
         endTime: event.endTime / 1000,
       });
     });
-    api.playbackRangeChanged.on((event) => this.onRange(event.playbackRange));
+    api.beatMouseDown.on((beat) => (this.pressedBeat = beat));
+    api.beatMouseUp.on(() => this.onRelease());
     api.soundFontLoadFailed.on(() =>
       this.change({ error: 'The instrument sounds could not be loaded, so there is no sound. Check the connection and reload the page.' }),
     );
@@ -214,14 +230,31 @@ export class ScorePlayer {
     if (this.state.get().loop.on) this.applyLoop();
   }
 
-  /** Selecting music with the mouse or a long press chooses whole bars to loop. */
-  private onRange(range: alphaTab.synth.PlaybackRange | null) {
-    if (!range || this.spans.length === 0) return;
+  private onPointer({ type, clientX, clientY }: PointerEvent) {
+    this.pointer.x = clientX;
+    this.pointer.y = clientY;
+    if (type === 'pointerdown') Object.assign(this.pointer, { fromX: clientX, fromY: clientY });
+  }
+
+  /**
+   * alphaTab selects as soon as the pointer slides from one note to the next, which many clicks do.
+   * Only a clear drag over more than one bar loops them. Anything less moves the cursor, like a click.
+   */
+  private onRelease() {
+    const range = this.api.playbackRange;
+    const kept = this.looped;
+    if (!range || this.spans.length === 0 || (range.startTick === kept?.startTick && range.endTick === kept.endTick)) return;
     const { first, last } = barsOfRange(this.spans, range);
-    const loop = this.state.get().loop;
-    const whole = rangeOfBars(this.spans, first, last);
-    if (loop.on && loop.first === first && loop.last === last && whole?.startTick === range.startTick && whole.endTick === range.endTick) return;
-    this.setLoop(true, first, last);
+    const { fromX, fromY, x, y } = this.pointer;
+    if (first !== last && Math.hypot(x - fromX, y - fromY) >= DRAG_PIXELS) {
+      this.setLoop(true, first, last);
+      this.onBarsDragged(first, last);
+      return;
+    }
+    // Takes the selection of alphaTab away again, and keeps the loop there was, if any.
+    this.applyLoop();
+    const tick = this.pressedBeat && this.api.tickCache?.getBeatStart(this.pressedBeat);
+    if (typeof tick === 'number' && tick >= 0 && (!kept || (tick >= kept.startTick && tick < kept.endTick))) this.seekTick(tick);
   }
 
   private listNotes() {
@@ -481,6 +514,7 @@ export class ScorePlayer {
 
   close() {
     this.closed = true;
+    this.listening.abort();
     this.api.destroy();
   }
 }

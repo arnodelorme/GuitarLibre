@@ -193,6 +193,8 @@ footer { color: var(--muted); font-size: 0.87rem; display: grid; gap: 6px; }
 .position span { color: var(--muted); }
 input.bar-input { width: 46px; text-align: center; padding: 0 2px; }
 .volume input { width: 96px; }
+/* A loop nobody meant to start must be easy to see and to stop. */
+.button.loop.on { background: var(--accent); color: var(--accent-ink); }
 
 /* alphaTab draws the cursor and the loop */
 .at-cursor-bar { background: var(--accent); opacity: 0.09; }

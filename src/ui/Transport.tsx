@@ -49,8 +49,8 @@ export function Transport({ player }: { player: ScorePlayer }) {
         </label>
 
         <div className="group" role="group" aria-label="Loop">
-          <button className={`button ${loop.on ? 'on' : ''}`} aria-pressed={loop.on} title="Loop (L)" disabled={!ready} onClick={() => player.toggleLoop()}>
-            <Icon name="loop" /> Loop
+          <button className={`button loop ${loop.on ? 'on' : ''}`} aria-label="Loop" aria-pressed={loop.on} title={loop.on ? 'Stop the loop (L)' : 'Loop (L)'} disabled={!ready} onClick={() => player.toggleLoop()}>
+            <Icon name="loop" /> {loop.on ? 'Loop is on' : 'Loop'}
           </button>
           <BarInput label="First bar of the loop" value={loop.first} bars={bars} onCommit={(bar) => player.setLoop(loop.on, bar, Math.max(bar, loop.last))} />
           <span>to</span>
